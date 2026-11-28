@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Xenon HeliCam</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="tv">
+    <div id="hud" class="hud">
+        <div class="vignette"></div>
+        <div class="scanlines"></div>
+
+        <div class="corner c-tl"></div>
+        <div class="corner c-tr"></div>
+        <div class="corner c-bl"></div>
+        <div class="corner c-br"></div>
+
+        <!-- compass tape -->
+        <div class="tape">
+            <div class="tape-window"><div class="tape-strip" id="tapeStrip"></div></div>
+            <div class="tape-caret"></div>
+            <div class="tape-readout" id="tapeReadout">000°</div>
+        </div>
+
+        <!-- pitch scale -->
+        <div class="pitch">
+            <div class="pitch-scale" id="pitchScale"></div>
+            <div class="pitch-caret" id="pitchCaret"><span id="pitchValue">0°</span></div>
+        </div>
+
+        <!-- reticle -->
+        <div class="reticle" id="reticle">
+            <svg viewBox="-100 -100 200 200">
+                <g class="cross">
+                    <line x1="-70" y1="0" x2="-14" y2="0"/>
+                    <line x1="14" y1="0" x2="70" y2="0"/>
+                    <line x1="0" y1="-70" x2="0" y2="-14"/>
+                    <line x1="0" y1="14" x2="0" y2="70"/>
+                    <circle r="2"/>
+                </g>
+                <g class="brackets">
+                    <path d="M-40 -28 V-40 H-28"/>
+                    <path d="M40 -28 V-40 H28"/>
+                    <path d="M-40 28 V40 H-28"/>
+                    <path d="M40 28 V40 H28"/>
+                </g>
+                <rect class="lockbox" x="-34" y="-34" width="68" height="68"/>
+            </svg>
+        </div>
+
+        <!-- top left -->
+        <section class="panel p-tl">
+            <div class="brand"><span class="rec"></span>XENON<b>HELICAM</b></div>
+            <div class="row mono" id="clockDate">----/--/--</div>
+            <div class="row mono" id="clockTime">--:--:--Z</div>
+            <div class="row mono accent"><span data-l="hud_elapsed"></span>&nbsp;<span id="elapsed">00:00</span></div>
+        </section>
+
+        <!-- top right -->
+        <section class="panel p-tr">
+            <div class="mode" id="mode">TV</div>
+            <div class="kv"><span data-l="hud_zoom"></span><b id="zoom">1.0×</b></div>
+            <div class="kv" id="markersRow"><span data-l="hud_markers"></span><b id="markers">0/10</b></div>
+            <div class="flags">
+                <span class="flag" id="flagSpot" data-l="hud_spot"></span>
+                <span class="flag" id="flagStreets" data-l="hud_streets"></span>
+            </div>
+        </section>
+
+        <!-- bottom left: aircraft -->
+        <section class="panel p-bl">
+            <h4 data-l="hud_aircraft"></h4>
+            <div class="row mono" id="acPos"></div>
+            <div class="kv"><span data-l="hud_heading"></span><b id="acHdg">000°</b></div>
+            <div class="kv"><span data-l="hud_alt"></span><b id="acAlt">0</b></div>
+            <div class="kv"><span data-l="hud_speed"></span><b id="acSpd">0</b></div>
+        </section>
+
+        <!-- gimbal: camera direction relative to the aircraft -->
+        <div class="gimbal">
+            <svg viewBox="-60 -60 120 120">
+                <circle class="ring" r="52"/>
+                <g id="gimbalTicks"></g>
+                <g id="gimbalNorth"><text class="north" y="-38">N</text></g>
+                <path id="gimbalCone" class="cone" d=""/>
+                <g id="iconHeli" class="icon">
+                    <ellipse cx="0" cy="-2" rx="6" ry="10"/>
+                    <rect x="-1.4" y="6" width="2.8" height="18" rx="1"/>
+                    <rect x="-6" y="21" width="12" height="2.4" rx="1"/>
+                    <line x1="-20" y1="-2" x2="20" y2="-2"/>
+                    <line x1="0" y1="-22" x2="0" y2="18"/>
+                </g>
+                <g id="iconPlane" class="icon">
+                    <path d="M0 -20 C2 -20 2.6 -16 2.6 -12 V-4 L22 4 V8 L2.6 4 V14 L8 18 V21 L0 19 L-8 21 V18 L-2.6 14 V4 L-22 8 V4 L-2.6 -4 V-12 C-2.6 -16 -2 -20 0 -20 Z"/>
+                </g>
+            </svg>
+            <div class="gimbal-readout"><b id="relBearing">000</b>° REL</div>
+        </div>
+
+        <!-- bottom right: target position -->
+        <section class="panel p-br">
+            <h4 data-l="hud_target"></h4>
+            <div class="row street" id="tgtStreet">—</div>
+            <div class="row dim" id="tgtCross"></div>
+            <div class="row dim" id="tgtZone"></div>
+            <div class="row mono" id="tgtPos"></div>
+            <div class="kv"><span data-l="hud_dist"></span><b id="tgtDist">—</b></div>
+        </section>
+
+        <!-- bottom centre: lock / entity / speed -->
+        <section class="panel p-bc">
+            <div class="lock" id="lockState"></div>
+            <div class="entity" id="entityInfo"></div>
+            <div class="meas" id="meas"></div>
+        </section>
+    </div>
+
+    <div id="help" class="help">
+        <h3 data-l="help_title"></h3>
+        <table>
+            <thead>
+                <tr>
+                    <th data-l="help_action"></th>
+                    <th data-l="help_keyboard"></th>
+                    <th data-l="help_controller"></th>
+                </tr>
+            </thead>
+            <tbody id="helpRows"></tbody>
+        </table>
+        <div class="help-credit">XenonD3VS</div>
+    </div>
+
+    <div id="toasts" class="toasts"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

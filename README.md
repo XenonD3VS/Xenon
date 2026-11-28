@@ -20,6 +20,14 @@ Created by **Xenon**, our mission is to elevate your server's experience with po
 
 ---
 
+## 🧩 Resources in this repository
+
+| Resource | Description |
+| --- | --- |
+| [`xenon_helicam`](xenon_helicam/) | Advanced aerial FLIR camera for police & EMS aircraft: target lock, thermal, synced markers & spotlight |
+
+---
+
 ## 📁 Installation & Use
 
 Most assets include a simple drag-and-drop setup.  
