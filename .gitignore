@@ -1,0 +1,6 @@
+# build output (./build.sh)
+dist/
+
+# runtime data of the JSON version – created automatically on the server
+xenon_phone/data/*.json
+xenon_phone/data/media/*.txt
