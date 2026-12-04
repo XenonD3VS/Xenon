@@ -62,6 +62,14 @@ Config.DefaultWallpaper = 'aurora'
 Config.DefaultDarkMode = true
 Config.SetupScreen = true       -- při prvním spuštění se zobrazí průvodce nastavením ("Ahoj")
 
+-- VELIKOST A POZICE TELEFONU NA OBRAZOVCE
+Config.UI = {
+    Size = 0.55,                -- výška telefonu jako podíl výšky obrazovky (0.55 = 55 %); menší číslo = menší telefon
+    Right = 2.5,                -- odsazení od pravého okraje obrazovky (% šířky)
+    Bottom = 2.5,               -- odsazení od spodního okraje obrazovky (% výšky)
+    PlayerResize = true,        -- hráč si velikost doladí v Nastavení → Displej a jas → Velikost telefonu (70–130 %)
+}
+
 --[[ BATERIE ]]---------------------------------------------------------------
 Config.Battery = {
     Enabled = true,

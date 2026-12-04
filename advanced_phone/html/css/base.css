@@ -14,7 +14,9 @@
   --ease-out: cubic-bezier(.22, 1, .36, 1);
   --ease-ios: cubic-bezier(.32, .72, 0, 1);
   --spring: cubic-bezier(.34, 1.36, .64, 1);
-  --scale: 1;
+  --scale: .6;
+  --phone-right: 2.5vw;
+  --phone-bottom: 2.5vh;
   --screen-w: 390px;
   --screen-h: 844px;
   --bezel: 13px;
@@ -106,8 +108,8 @@ svg { display: block; flex-shrink: 0; }
 /* ------------------------------------------------------------------ frame */
 .phone {
   position: absolute;
-  right: 4vw;
-  bottom: 3.2vh;
+  right: var(--phone-right);
+  bottom: var(--phone-bottom);
   width: calc(var(--screen-w) + var(--bezel) * 2);
   height: calc(var(--screen-h) + var(--bezel) * 2);
   transform-origin: bottom right;
@@ -363,7 +365,7 @@ svg { display: block; flex-shrink: 0; }
 
 /* ------------------------------------------------- off-screen notification */
 .peek-wrap {
-  position: absolute; right: 4vw; bottom: 3.2vh; z-index: 20;
+  position: absolute; right: var(--phone-right); bottom: var(--phone-bottom); z-index: 20;
   display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
   transform-origin: bottom right;
   pointer-events: none;

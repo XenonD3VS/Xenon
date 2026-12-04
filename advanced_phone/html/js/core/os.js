@@ -72,6 +72,7 @@ const OS = {
     document.documentElement.lang = I18N.lang;
 
     Sound.volume = this.settings.volume != null ? this.settings.volume : 0.6;
+    resize();
     this.applyTheme();
     Shell.build();
     this.locked = true;
@@ -274,6 +275,7 @@ const OS = {
     NUI.post('settings', patch);
     if ('darkMode' in patch || 'wallpaper' in patch || 'frameColor' in patch || 'brightness' in patch) this.applyTheme();
     if ('volume' in patch) Sound.volume = patch.volume;
+    if ('phoneSize' in patch) resize();
     StatusBar.update();
     Bus.emit('settings', patch);
   },
@@ -506,13 +508,22 @@ document.addEventListener('keydown', e => {
   }
 });
 
+/** phone size: Config.UI.Size (share of the screen height) × the player's own size from Settings */
 function resize() {
-  const s = clamp((window.innerHeight * 0.84) / 870, 0.45, 1.6);
-  document.documentElement.style.setProperty('--scale', s.toFixed(4));
+  const ui = (OS.config && OS.config.ui) || {};
+  const num = (v, d) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : d);
+  const base = clamp(num(ui.size, 0.55), 0.25, 0.95);
+  const own = ui.playerResize === false ? 1 : clamp(num(OS.settings && OS.settings.phoneSize, 1), 0.7, 1.3);
+  const s = clamp((window.innerHeight * base * own) / 870, 0.2, 1.6);
+  const root = document.documentElement.style;
+  root.setProperty('--scale', s.toFixed(4));
+  root.setProperty('--phone-right', clamp(num(ui.right, 2.5), 0, 40) + 'vw');
+  root.setProperty('--phone-bottom', clamp(num(ui.bottom, 2.5), 0, 40) + 'vh');
   const peek = $('#peek');
   if (peek) peek.style.transform = `scale(${Math.min(1.2, s * 1.05).toFixed(3)})`;
 }
 window.addEventListener('resize', resize);
+resize();
 
 setInterval(() => {
   if (!OS.booted) return;

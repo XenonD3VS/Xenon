@@ -622,6 +622,9 @@ OS.registerApp({
         show('companies');
         stacks.companies.popToRoot();
         stacks.companies.push(companyPage(prm.company), false);
+        const c = company(prm.company);
+        if (prm.ask === 'request' && c.requests) setTimeout(() => requestSheet(c), 350);
+        else if (prm.ask === 'message' && c.canMessage) stacks.companies.push(chatPage({ company: c.id }), false);
       }
     };
     resume(params);

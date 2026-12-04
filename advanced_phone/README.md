@@ -136,6 +136,7 @@ Všechno je v `config.lua` a každá volba má komentář. Nejčastější úpra
 | Volba | Co dělá |
 |---|---|
 | `Config.Locale` | jazyk telefonu i serverových hlášek: `'cs'` nebo `'en'` |
+| `Config.UI` | **velikost a pozice telefonu**: `Size` (podíl výšky obrazovky, výchozí `0.55`), `Right`, `Bottom`, `PlayerResize` |
 | `Config.PhoneNumber` | předvolby, délka a formát čísel |
 | `Config.Item` | předměty `phone`, `phone_pro`, `phone_sim`, `powerbank` (ox_inventory) |
 | `Config.Voice.System` | `'auto'`, `'pma-voice'`, `'mumble-voip'`, `'saltychat'`, `'none'` |
@@ -317,5 +318,10 @@ html/                 rozhraní telefonu (HTML, CSS, JS, bez buildování)
 - **Neukládá se (JSON verze):** zkontroluj práva k zápisu do `resources/advanced_phone/data`.
 - **SQL verze hlásí chybu při startu:** běží `oxmysql` dřív než `advanced_phone`, a má
   databázový uživatel právo `CREATE` a `ALTER`?
+- **Telefon je moc velký / malý:** v `config.lua` změň `Config.UI.Size` (např. `0.5` = polovina
+  výšky obrazovky). Hráč si velikost doladí sám v *Nastavení → Displej a jas → Velikost telefonu*.
+- **V F8 je `call:start unavailable`:** volaný není dostupný – hráč je offline, nemá u sebe
+  telefon, nebo u služby nikdo není ve službě (sebe si nezavoláš). Od verze 1.1.1 se tahle
+  běžná odpověď do konzole nevypisuje a telefon místo toho nabídne žádost nebo zprávu.
 - **Neslyšíme se při hovoru:** nastav `Config.Voice.System` na svůj hlasový systém (nebo
   nech `'auto'`).

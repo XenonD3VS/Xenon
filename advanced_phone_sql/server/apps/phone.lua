@@ -234,7 +234,7 @@ Phone.Callback('call:start', function(src, data, p)
                 targets[#targets + 1] = s
             end
         end
-        if #targets == 0 then return { error = 'unavailable', company = company.name } end
+        if #targets == 0 then return { error = 'unavailable', company = company.name, companyId = company.id } end
     else
         local target = Phone.numbers[number]
         local tp = target and Phone.players[target]

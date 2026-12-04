@@ -26,11 +26,20 @@ const NUI = {
   /** calls a server callback through the client */
   async server(name, data) {
     const res = await this.post('server', { name, data: data || {} });
-    if (res && res.error && res.error !== 'empty') console.warn('[xphone]', name, res.error);
+    // expected answers (busy, unavailable, no money…) are shown in the UI; only log real problems
+    if (res && res.error && res.error !== 'empty' && !NUI.expected.has(res.error)) console.warn('[xphone]', name, res.error);
     return res;
   },
 
   on(action, fn) { this.handlers[action] = fn; },
+
+  expected: new Set([
+    'busy', 'unavailable', 'invalid', 'invalid_number', 'airplane', 'no_signal', 'no_money', 'limit', 'taken',
+    'wrong_login', 'invalid_username', 'short_password', 'not_found', 'rate_limited', 'self', 'too_far',
+    'media_required', 'photo_required', 'wrong_password', 'not_enough', 'invalid_amount', 'too_large',
+    'no_account', 'company', 'anonymous_disabled', 'company_closed', 'already_employee', 'offline',
+    'ace_managed', 'cooldown', 'no_employees', 'already_taken', 'busy_self',
+  ]),
 };
 
 window.addEventListener('message', e => {

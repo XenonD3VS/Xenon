@@ -43,6 +43,7 @@
 .ap-check { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--label3); display: grid; place-items: center; color: #fff; }
 .ap-mode.on .ap-check { background: var(--blue); border-color: var(--blue); }
 .slider-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; color: var(--label2); }
+.slider-row .size-val { min-width: 48px; white-space: nowrap; text-align: right; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--label2); }
 
 .wp-current { display: flex; justify-content: center; gap: 16px; padding: 8px 0 20px; }
 .wp-prev { width: 130px; height: 270px; border-radius: 18px; position: relative; overflow: hidden; background-size: cover; background-position: center; box-shadow: 0 6px 20px rgba(0, 0, 0, .15), 0 0 0 4px #1c1c1e; }

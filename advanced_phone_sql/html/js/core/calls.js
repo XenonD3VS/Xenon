@@ -71,13 +71,27 @@ const Calls = {
         airplane: t('Airplane Mode'), no_signal: t('No Service'), busy_self: t('Call failed'),
       }[res && res.error] || t('Call failed');
       if (res && (res.error === 'busy' || res.error === 'unavailable')) Sound.busy(); else Sound.ui('error');
-      this.finish(msg, 2400);
+      const co = res && res.error === 'unavailable' && res.companyId && (OS.companies || []).find(x => x.id === res.companyId);
+      this.finish(co ? t('Nobody on duty') : msg, 2400);
+      if (co && (co.requests || co.canMessage)) setTimeout(() => this.offerCompany(co), 2600);
       return;
     }
     Object.assign(this.active, res, { state: 'ringing' });
     this.ringbackHandle = Sound.ringback();
     this.render();
     Bus.emit('calls:changed');
+  },
+
+  /** nobody from the company can take the call: offer a service request or a message instead */
+  async offerCompany(co) {
+    if (this.active || !OS.isOpen) return;
+    const buttons = [];
+    if (co.requests) buttons.push({ label: t('Service Request'), style: 'bold', value: 'request' });
+    if (co.canMessage) buttons.push({ label: t('Send Message'), value: 'message' });
+    buttons[buttons.length > 1 ? 'push' : 'unshift']({ label: t('Cancel'), value: 'cancel' });
+    const { button: r } = await UI.alert({ title: t('Nobody on duty'), message: t('Nobody from {company} can take your call right now.', { company: co.name }), buttons });
+    if (r === 'request') OS.openApp('services', { company: co.id, ask: 'request' });
+    else if (r === 'message') OS.openApp('services', { company: co.id, ask: 'message' });
   },
 
   incoming(info) {

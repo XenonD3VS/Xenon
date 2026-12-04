@@ -114,6 +114,12 @@ function Phone.UIConfig()
         numberFormat = Config.PhoneNumber.Format,
         hidePrefix = Config.Calls.HideNumberPrefix,
         allowFrameColor = Config.AllowFrameColorChange,
+        ui = {
+            size = (Config.UI or {}).Size or 0.55,
+            right = (Config.UI or {}).Right or 2.5,
+            bottom = (Config.UI or {}).Bottom or 2.5,
+            playerResize = (Config.UI or {}).PlayerResize ~= false,
+        },
         allowExternal = Config.AllowExternalImages,
         battery = Config.Battery.Enabled,
         mailDomain = Config.Mail.Domain,

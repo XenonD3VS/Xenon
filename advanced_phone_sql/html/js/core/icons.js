@@ -155,6 +155,7 @@ const GLYPHS = {
   layers: `<path ${STROKE} d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/>`,
   filter: `<path ${STROKE} d="M4 6h16M7 12h10M10 18h4"/>`,
   location: `<path fill="currentColor" d="M20.6 3.4L3.9 10.6c-.8.3-.7 1.5.1 1.7l6.7 1.6 1.6 6.7c.2.8 1.4.9 1.7.1l7.2-16.7c.3-.6-.3-1.2-.6-.6z"/>`,
+  iphone: `<rect ${STROKE} x="6" y="2.5" width="12" height="19" rx="3"/><path ${STROKE} d="M10.5 5.2h3"/>`,
   battery: `<rect ${STROKE} x="2.5" y="7" width="17" height="10" rx="2.6"/><path ${STROKE} d="M21.8 10.5v3"/><rect fill="currentColor" x="5" y="9.5" width="9" height="5" rx="1"/>`,
   rotate: `<path ${STROKE} d="M3.5 12a8.5 8.5 0 0 1 14.9-5.6M20.5 12a8.5 8.5 0 0 1-14.9 5.6"/><path ${STROKE} d="M18.5 2.5v4h-4M5.5 21.5v-4h4"/>`,
   crown: `<path fill="currentColor" d="M3 7.5l4.5 4L12 4.5l4.5 7 4.5-4-1.8 10.5H4.8z"/>`,

@@ -234,12 +234,23 @@ OS.registerApp({
       const range = h('input.slider', { type: 'range', min: 15, max: 100, value: Math.round((S().brightness != null ? S().brightness : 1) * 100) });
       range.addEventListener('input', () => { OS.settings.brightness = range.value / 100; OS.applyTheme(); });
       range.addEventListener('change', () => save({ brightness: range.value / 100 }));
+      // phone size on screen (multiplies Config.UI.Size)
+      const canResize = !(OS.config.ui && OS.config.ui.playerResize === false);
+      const sizeVal = () => Math.round((S().phoneSize || 1) * 100);
+      const sizeLabel = h('span.size-val', sizeVal() + ' %');
+      const size = h('input.slider', { type: 'range', min: 70, max: 130, step: 5, value: sizeVal() });
+      size.addEventListener('input', () => { OS.settings.phoneSize = size.value / 100; sizeLabel.textContent = size.value + ' %'; resize(); });
+      size.addEventListener('change', () => save({ phoneSize: size.value / 100 }));
       const render = () => swap(p.body,
         h('div.list-head', t('Appearance')),
         h('div.list', h('div.ap-modes', mode(false), mode(true))),
         h('div.list-head', t('Brightness')),
         h('div.list', h('div.slider-row', icon('sun', '', 16), range, icon('sun-fill', '', 22))),
-        UI.list([UI.row({ title: t('Bold Text'), right: UI.switch(S().boldText, v => { save({ boldText: v }); $('#phone').classList.toggle('bold-text', v); }) })]));
+        UI.list([UI.row({ title: t('Bold Text'), right: UI.switch(S().boldText, v => { save({ boldText: v }); $('#phone').classList.toggle('bold-text', v); }) })]),
+        canResize ? h('div.list-head', t('Phone Size')) : null,
+        canResize ? h('div.list', h('div.slider-row', icon('iphone', '', 14), size, icon('iphone', '', 22), sizeLabel)) : null,
+        canResize ? h('div.list-foot', t('Changes how big the phone is on your screen.')) : null,
+        canResize && (S().phoneSize || 1) !== 1 ? UI.list([UI.row({ title: t('Reset Size'), accent: true, noChevron: true, onClick: () => { save({ phoneSize: 1 }); render(); } })]) : null);
       render();
       return p;
     };
