@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-#  Sestaví verzi s databází (xenon_phone_sql) ze základní verze (xenon_phone)
+#  Sestaví verzi s databází (advanced_phone_sql) ze základní verze (advanced_phone)
 #  a zabalí obě do dist/*.zip.
 #
 #  Jediný rozdíl mezi verzemi je úložný ovladač server/storage.lua
 #  (JSON soubory vs. oxmysql) a fxmanifest.lua – vše ostatní je společné,
-#  takže se upravuje jen xenon_phone/ a tenhle skript zbytek dorovná.
+#  takže se upravuje jen advanced_phone/ a tenhle skript zbytek dorovná.
 # ---------------------------------------------------------------------------
 set -euo pipefail
 cd "$(dirname "$0")"
 
-BASE=xenon_phone
-SQL=xenon_phone_sql
+BASE=advanced_phone
+SQL=advanced_phone_sql
 DIST=dist
 
 [ -f "$SQL/server/storage.lua" ] || { echo "Chybí $SQL/server/storage.lua (MySQL ovladač)"; exit 1; }
@@ -38,11 +38,11 @@ sed -i -e '/(jen verze bez DB)/d' \
 
 # 4) ZIPy (složka v ZIPu = název resource)
 mkdir -p "$DIST"
-rm -f "$DIST/xenon_phone.zip" "$DIST/xenon_phone_sql.zip"
-zip -qr -X "$DIST/xenon_phone.zip" "$BASE" -x '*/data/*.json' '*/data/media/*.txt' '*.DS_Store'
+rm -f "$DIST"/*.zip
+zip -qr -X "$DIST/advanced_phone.zip" "$BASE" -x '*/data/*.json' '*/data/media/*.txt' '*.DS_Store'
 stage=$(mktemp -d)
-cp -r "$SQL" "$stage/xenon_phone"           # resource se jmenuje stejně – exporty xenon_phone fungují v obou verzích
-( cd "$stage" && zip -qr -X "$OLDPWD/$DIST/xenon_phone_sql.zip" xenon_phone -x '*.DS_Store' )
+cp -r "$SQL" "$stage/advanced_phone"        # resource se jmenuje stejně v obou verzích (náhrada za advanced_phone)
+( cd "$stage" && zip -qr -X "$OLDPWD/$DIST/advanced_phone_sql.zip" advanced_phone -x '*.DS_Store' )
 rm -rf "$stage"
 
 echo "Hotovo:"
