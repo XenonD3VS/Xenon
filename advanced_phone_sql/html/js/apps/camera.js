@@ -45,6 +45,16 @@ OS.registerApp({
     const top = h('div.cam-top', flashBtn, h('div.cam-top-mid', h('span.cam-pill', t('Live'))), timerBtn);
     const review = h('div.cam-review');
     const focusHint = h('div.cam-focus-hint');
+    const blocked = h('div.cam-blocked');
+    viewport.appendChild(blocked);
+    // no way to capture the game: explain instead of showing a black / blue picture
+    const paintMode = m => {
+      const none = m === 'none';
+      swap(blocked, none ? [h('span', { html: iconHTML('camera', 34) }), h('b', t('Camera unavailable')), h('p', t('This client cannot show the game view and screenshot-basic is not running on the server.'))] : null);
+      blocked.classList.toggle('show', none);
+      shutter.disabled = none;
+    };
+    view.onMode = paintMode;
 
     el.append(top, viewport, h('div.cam-bottom', modes, h('div.cam-controls', thumb, shutter, flip)), review, focusHint);
 
@@ -70,7 +80,7 @@ OS.registerApp({
       viewport.dataset.mode = mode;
       const sizes = { photo: [390, 520], square: [390, 390], pano: [390, 220] };
       const [w, hh] = sizes[mode];
-      canvas.width = w; canvas.height = hh;
+      view.setSize(w, hh);
       grid.classList.toggle('show', !!OS.settings.cameraGrid);
     };
 
@@ -134,9 +144,10 @@ OS.registerApp({
       const cfg = await Media.config();
       let data;
       try {
-        data = view.capture({ aspect: mode === 'pano' ? 'landscape' : mode === 'square' ? 'square' : 'portrait', quality: cfg.quality || 0.82, maxWidth: cfg.maxWidth || 1080 });
+        data = await view.capture({ aspect: mode === 'pano' ? 'landscape' : mode === 'square' ? 'square' : 'portrait', quality: cfg.quality || 0.82, maxWidth: cfg.maxWidth || 1080 });
       } catch (e) {
-        console.error(e);
+        console.warn('[xphone] camera:', e && e.message);
+        if (e && e.message === 'camera_unavailable') { if (flash) OS.setFlashlight(false); busy = false; UI.error('camera_unavailable'); return; }
       }
       if (flash) OS.setFlashlight(false);
       Sound.ui('shutter');
@@ -208,7 +219,7 @@ OS.registerApp({
     ];
     const paintFocus = () => swap(focusHint, h('span', h('b', 'L-ALT'), ' ' + t('cursor · mouse moves the camera')));
 
-    paintTop(); paintModes(); paintZoom(); paintThumb();
+    paintTop(); paintModes(); paintZoom(); paintThumb(); paintMode(view.mode);
     if (!Camera.lastThumb) NUI.server('photos:list', {}).then(list => { if (Array.isArray(list) && list[0]) { Camera.lastThumb = list[0].url; paintThumb(); } });
     start();
 

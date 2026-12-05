@@ -230,6 +230,19 @@
       if (name === 'world') return { weather: 'EXTRASUNNY', nextWeather: 'CLOUDS', hour: new Date().getHours(), city: 'Los Santos' };
       if (name === 'location') return { x: 215, y: -810, z: 30, heading: 40, street: 'Strawberry Ave', cross: 'Vespucci Blvd', zone: 'Pillbox Hill' };
       if (name === 'close') { OS.close(); setTimeout(() => OS.open(), 600); return true; }
+      if (name === 'cameraShot') {
+        // stands in for screenshot-basic: a 1920×1080 "game" frame
+        if (new URLSearchParams(location.search).get('noshot')) return { error: 'no_screenshot' };
+        await new Promise(r => setTimeout(r, data.preview ? 40 : 120));
+        const c = document.createElement('canvas'); c.width = 1920; c.height = 1080;
+        const x = c.getContext('2d'); const tm = performance.now() / 1000;
+        const g = x.createLinearGradient(0, 0, 0, 1080); g.addColorStop(0, '#3d7cc9'); g.addColorStop(0.6, '#f5c690'); g.addColorStop(0.61, '#3a4038'); g.addColorStop(1, '#1f231d');
+        x.fillStyle = g; x.fillRect(0, 0, 1920, 1080);
+        x.fillStyle = '#fff3c4'; x.beginPath(); x.arc(960 + Math.sin(tm) * 220, 470, 70, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#20251e'; for (let i = 0; i < 14; i++) x.fillRect(i * 145, 650 - ((i * 53) % 190) - 60, 120, 400);
+        x.fillStyle = '#fff'; x.font = 'bold 64px sans-serif'; x.textAlign = 'center'; x.fillText('screenshot-basic ' + new Date().toLocaleTimeString(), 960, 900);
+        return { image: c.toDataURL('image/jpeg', data.preview ? 0.4 : 0.9) };
+      }
       return true;
     },
     start() {
@@ -243,6 +256,7 @@
       if (q.get('setup')) settings.setupDone = false;
       if (q.get('dark')) settings.darkMode = true;
       if (q.get('nobat')) cfg.battery = false;
+      cfg.camera = { preview: q.get('shot') ? 'screenshot' : 'auto', fps: 10, screenshot: !q.get('noshot') };
       NUI.handlers.boot({ phone: R['phone:load'](), config: cfg });
       NUI.handlers.battery({ level: 82, charging: false });
       setTimeout(() => {

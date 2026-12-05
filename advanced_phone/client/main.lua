@@ -131,6 +131,11 @@ function Phone.UIConfig()
         downloadTime = Config.Apps.DownloadTime,
         dock = Config.Apps.Dock,
         cameraHint = Config.Camera.ShowControlsHint,
+        camera = {
+            preview = Config.Camera.Preview or 'auto',
+            fps = Config.Camera.PreviewFps or 10,
+            screenshot = GetResourceState('screenshot-basic') == 'started',
+        },
         crypto = Config.Crypto.Enabled,
         adsCost = { pages = Config.Ads.PagesCost, market = Config.Ads.MarketCost },
         serviceCategories = Config.ServiceCategories or {},

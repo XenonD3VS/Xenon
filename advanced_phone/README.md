@@ -35,8 +35,10 @@ V obou ZIPech je složka `advanced_phone`.
    ensure es_extended
    ensure ox_inventory
    ensure vel_banking
+   ensure screenshot-basic
    ensure advanced_phone
    ```
+   (`screenshot-basic` je pro fotoaparát – když klient neumí obraz hry poslat přímo, fotí se přes něj.)
 4. Hotovo. Předměty `phone`, `phone_pro`, `phone_sim`, `powerbank` v `ox_inventory/data/items.lua`
    zůstávají – telefon je přebírá automaticky.
 
@@ -149,6 +151,7 @@ Všechno je v `config.lua` a každá volba má komentář. Nejčastější úpra
 | `Config.Social.Verified` | účty, které dostanou modrou fajfku |
 | `Config.Crypto.Coins` | měny, jejich cena a volatilita |
 | `Config.Music.Stations` | internetová rádia (`url`, případně záložní `urls = { ... }`) |
+| `Config.Camera.Preview` | obraz fotoaparátu: `'auto'` (přímo, jinak screenshot-basic), `'screenshot'`, `'gameview'` |
 | `Config.Battery.Enabled` | `false` = telefon se nikdy nevybije, baterie se nikde nezobrazuje |
 
 ### Fotky
@@ -322,8 +325,9 @@ html/                 rozhraní telefonu (HTML, CSS, JS, bez buildování)
   databázový uživatel právo `CREATE` a `ALTER`?
 - **Telefon je moc velký / malý:** v `config.lua` změň `Config.UI.Size` (např. `0.5` = polovina
   výšky obrazovky). Hráč si velikost doladí sám v *Nastavení → Displej a jas → Velikost telefonu*.
-- **Fotoaparát ukazuje modrou plochu:** obraz ze hry se do telefonu nenačetl. Od verze 1.1.2 je
-  opravený; když by se to vrátilo, aktualizuj FiveM klienta (artefakty) a restartuj hru.
+- **Fotoaparát ukazuje modrou plochu:** klient FiveM neumí poslat obraz hry přímo do NUI. Telefon to
+  sám pozná a přepne na **screenshot-basic** (musí běžet na serveru). Můžeš to vynutit
+  `Config.Camera.Preview = 'screenshot'`; plynulost náhledu nastavíš `PreviewFps` a `PreviewQuality`.
 - **Rádio nehraje:** v F8 hledej `[xphone] music: cannot play …` – je tam adresa a důvod. Telefon sám
   zkouší záložní servery SomaFM; vlastní stanice přidáš do `Config.Music.Stations` (přímý MP3 stream přes https).
 - **V F8 je `call:start unavailable`:** volaný není dostupný – hráč je offline, nemá u sebe

@@ -94,3 +94,37 @@ function Phone.CameraClose()
     Phone.Send('camera', { state = 'closed' })
     Phone.RefreshAnim()
 end
+
+-- ------------------------------------------------------- screenshot-basic
+-- Fallback (and Config.Camera.Preview = 'screenshot'): the UI asks for frames of the game.
+-- With CellCamActivate the whole game screen shows what the phone camera sees, so a
+-- screenshot of the game is exactly the camera picture (screenshot-basic does not capture NUI).
+local shotBusy = false
+
+RegisterNUICallback('cameraShot', function(data, cb)
+    if GetResourceState('screenshot-basic') ~= 'started' then return cb({ error = 'no_screenshot' }) end
+    if shotBusy and data.preview then return cb({ error = 'busy' }) end
+    local done = false
+    local preview = data.preview == true
+    if not preview then shotBusy = true end
+    local quality = preview and (Config.Camera.PreviewQuality or 0.3) or (Config.Camera.PhotoQuality or 0.92)
+    local ok = pcall(function()
+        exports['screenshot-basic']:requestScreenshot({ encoding = 'jpg', quality = quality + 0.0 }, function(image)
+            if done then return end
+            done = true
+            if not preview then shotBusy = false end
+            if type(image) == 'string' and image:sub(1, 5) == 'data:' then cb({ image = image }) else cb({ error = 'failed' }) end
+        end)
+    end)
+    if not ok then
+        done = true
+        if not preview then shotBusy = false end
+        return cb({ error = 'failed' })
+    end
+    SetTimeout(6000, function()
+        if done then return end
+        done = true
+        if not preview then shotBusy = false end
+        cb({ error = 'timeout' })
+    end)
+end)

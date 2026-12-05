@@ -69,6 +69,8 @@ window.I18N_CS = {
   "Blue Titanium": "Modrý titan",
   "Bluetooth": "Bluetooth",
   "Bold Text": "Tučné písmo",
+  "Camera unavailable": "Fotoaparát není dostupný",
+  "This client cannot show the game view and screenshot-basic is not running on the server.": "Tento klient neumí zobrazit obraz hry a na serveru neběží screenshot-basic.",
   "Phone Size": "Velikost telefonu",
   "Changes how big the phone is on your screen.": "Určuje, jak velký je telefon na obrazovce.",
   "Reset Size": "Obnovit výchozí velikost",

@@ -99,6 +99,7 @@ function errorText(code) {
     cooldown: t('Wait a moment before sending another request.'),
     no_employees: t('Nobody is on duty right now. Try again later.'),
     already_taken: t('Someone else already took this request.'),
+    camera_unavailable: t('Camera unavailable'),
   };
   return map[code] || t('Something went wrong.');
 }

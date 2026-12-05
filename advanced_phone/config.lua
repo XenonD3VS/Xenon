@@ -147,6 +147,14 @@ Config.AllowExternalImages = true -- hráči můžou vkládat obrázky přes URL
 
 --[[ FOTOAPARÁT ]]------------------------------------------------------------
 Config.Camera = {
+    -- Jak se do telefonu dostane obraz ze hry:
+    --   'auto'       = zkusí přímý obraz hry v NUI; když nejde (modrá plocha), použije screenshot-basic
+    --   'screenshot' = vždy přes screenshot-basic (spolehlivé, náhled má méně snímků za sekundu)
+    --   'gameview'   = jen přímý obraz hry (nejplynulejší, ale ne každý klient FiveM ho umí)
+    Preview = 'auto',
+    PreviewFps = 10,            -- snímky za sekundu náhledu přes screenshot-basic (víc = plynulejší, ale náročnější)
+    PreviewQuality = 0.3,       -- kvalita náhledu přes screenshot-basic (0.1–1)
+    PhotoQuality = 0.92,        -- kvalita fotky ze screenshot-basic (0.1–1)
     DefaultFov = 55.0,
     MinFov = 12.0,
     MaxFov = 80.0,
