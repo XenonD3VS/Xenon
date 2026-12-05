@@ -120,7 +120,7 @@ svg { display: block; flex-shrink: 0; }
 }
 .phone.open { transform: translateY(0) scale(var(--scale)); }
 .phone.peek { transform: translateY(58%) scale(var(--scale)); }
-.phone.hidden-ui { visibility: hidden; }
+.phone.hidden-ui, .phone.parked { visibility: hidden; }
 
 .frame {
   position: absolute; inset: 0;

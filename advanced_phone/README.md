@@ -325,9 +325,10 @@ html/                 rozhraní telefonu (HTML, CSS, JS, bez buildování)
   databázový uživatel právo `CREATE` a `ALTER`?
 - **Telefon je moc velký / malý:** v `config.lua` změň `Config.UI.Size` (např. `0.5` = polovina
   výšky obrazovky). Hráč si velikost doladí sám v *Nastavení → Displej a jas → Velikost telefonu*.
-- **Fotoaparát ukazuje modrou plochu:** klient FiveM neumí poslat obraz hry přímo do NUI. Telefon to
-  sám pozná a přepne na **screenshot-basic** (musí běžet na serveru). Můžeš to vynutit
-  `Config.Camera.Preview = 'screenshot'`; plynulost náhledu nastavíš `PreviewFps` a `PreviewQuality`.
+- **Náhled fotoaparátu:** telefon bere obraz hry přímo do NUI stejnou cestou jako screenshot-basic
+  (plynulých 60 snímků/s). Kdyby to klient neuměl, sám přepne na snímky ze **screenshot-basic**
+  (musí běžet na serveru) – ty jsou méně plynulé; nastavíš je `PreviewFps` a `PreviewQuality`.
+  Vynutit jde `Config.Camera.Preview = 'screenshot'` nebo `'gameview'`.
 - **Rádio nehraje:** v F8 hledej `[xphone] music: cannot play …` – je tam adresa a důvod. Telefon sám
   zkouší záložní servery SomaFM; vlastní stanice přidáš do `Config.Music.Stations` (přímý MP3 stream přes https).
 - **V F8 je `call:start unavailable`:** volaný není dostupný – hráč je offline, nemá u sebe

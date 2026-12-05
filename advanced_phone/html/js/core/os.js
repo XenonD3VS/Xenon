@@ -80,6 +80,7 @@ const OS = {
     Shell.renderLock();
     Shell.renderHome();
     StatusBar.update();
+    if (!this.isOpen) $('#phone').classList.add('parked');
     this.booted = true;
     Bus.emit('boot');
   },
@@ -92,7 +93,10 @@ const OS = {
     const wasClosedLong = Date.now() - this.closedAt > 30000;
     if (wasClosedLong && !this.locked && !Calls.active) this.lock(true);
     this.isOpen = true;
+    clearTimeout(this.parkTimer);
+    $('#phone').classList.remove('parked');
     $('#phone').classList.add('open');
+    StatusBar.update();
     $('#phone').classList.remove('peek');
     Peek.clear();
     Shell.updateDead();
@@ -105,6 +109,9 @@ const OS = {
     this.isOpen = false;
     this.closedAt = Date.now();
     $('#phone').classList.remove('open');
+    // once it has slid away the closed phone stops painting (lock screen animations, clock…)
+    clearTimeout(this.parkTimer);
+    this.parkTimer = setTimeout(() => { if (!this.isOpen) $('#phone').classList.add('parked'); }, 700);
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     Shell.closePanels();
     Bus.emit('close');
@@ -533,7 +540,7 @@ resize();
 
 setInterval(() => {
   if (!OS.booted) return;
-  StatusBar.update();
+  if (OS.isOpen) StatusBar.update();
   Shell.tick();
   Bus.emit('tick');
 }, 1000);

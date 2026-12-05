@@ -73,7 +73,7 @@ const Media = {
      demo  browser preview with an animated fake scene
      none  nothing can capture the game (no hook and no screenshot-basic)
    Config.Camera.Preview = 'auto' tries the hook first and falls back to screenshot-basic
-   when the canvas stays in the hook's blue placeholder colour.
+   when the canvas keeps showing its magenta placeholder (the game frame never arrived).
    ========================================================================== */
 const loadImage = src => new Promise((resolve, reject) => {
   const img = new Image();
@@ -102,7 +102,7 @@ class GameView {
         this.mode = this.pref === 'auto' && this.canShot ? 'shot' : 'none';
       }
     }
-    // until the hook is confirmed the canvas would only show its blue placeholder
+    // until the hook is confirmed the canvas would only show its placeholder colour
     if (this.mode === 'gl' && this.pref === 'auto') this.canvas.style.visibility = 'hidden';
   }
 
@@ -135,9 +135,10 @@ class GameView {
   }
 
   setupGL() {
-    // context flags + texture call order follow the CitizenFX game-view sample exactly:
-    // the game frame only replaces the texture when the "magic" sequence below is seen in this order
-    const gl = this.canvas.getContext('webgl', { antialias: false, depth: false, stencil: false, alpha: false, desynchronized: true, failIfMajorPerformanceCaveat: false });
+    // Same context flags and texture calls as @citizenfx/three's CfxTexture, which screenshot-basic
+    // uses: FiveM only swaps in the game frame when it sees exactly this call sequence
+    const attrs = { alpha: false, depth: true, stencil: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default' };
+    const gl = this.canvas.getContext('webgl', attrs) || this.canvas.getContext('experimental-webgl', attrs);
     if (!gl) throw new Error('no webgl');
     this.gl = gl;
     const vs = `attribute vec2 a_position; attribute vec2 a_texcoord; uniform mat3 u_matrix; varying vec2 textureCoordinate;
@@ -158,17 +159,21 @@ class GameView {
     this.prog = prog;
 
     const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 255, 255]));
-    gl.texParameterf(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameterf(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    // 1×1 RGB placeholder; magenta so a texture the hook never replaced can be recognised
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([255, 0, 255]));
+    // CitizenFX hook: WRAP_T clamp → mirrored → repeat
     gl.texParameterf(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    // magic hook sequence
-    gl.texParameterf(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texParameterf(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT);
+    gl.texParameterf(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
     gl.texParameterf(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
-    // reset
-    gl.texParameterf(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     this.tex = tex;
 
     const buf = gl.createBuffer();
@@ -223,7 +228,6 @@ class GameView {
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     gl.uniform4fv(this.cropLoc, this.crop());
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    gl.finish();
   }
 
   drawShot() {
@@ -234,7 +238,7 @@ class GameView {
     ctx.drawImage(this.frame, sx, sy, sw, sh, 0, 0, w, hgt);
   }
 
-  /** right after a draw: is the canvas still the hook's blue 1×1 placeholder? */
+  /** right after a draw: is the canvas still the magenta 1×1 placeholder (no game frame)? */
   checkHook() {
     if (this.hookOk) return;
     const t = performance.now() - this.startedAt;
@@ -242,8 +246,13 @@ class GameView {
     this.lastCheck = t;
     const gl = this.gl;
     const px = new Uint8Array(4);
-    gl.readPixels(this.canvas.width >> 1, this.canvas.height >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    if (!(px[0] < 12 && px[1] < 12 && px[2] > 240)) {
+    const { width: w, height: hgt } = this.canvas;
+    let placeholder = 0;
+    for (const [fx, fy] of [[0.5, 0.5], [0.2, 0.25], [0.8, 0.3], [0.3, 0.75], [0.75, 0.8]]) {
+      gl.readPixels(Math.floor(w * fx), Math.floor(hgt * fy), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      if (px[0] > 243 && px[1] < 12 && px[2] > 243) placeholder++;
+    }
+    if (placeholder < 5) {
       this.hookOk = true;
       this.canvas.style.visibility = '';
       return;
