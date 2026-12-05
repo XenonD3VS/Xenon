@@ -78,7 +78,7 @@ function Phone.Load()
                 Phone.loaded = true
                 Phone.number = data.number
                 Phone.settings = data.settings or {}
-                Phone.battery = data.battery or 100
+                Phone.battery = Config.Battery.Enabled and (data.battery or 100) or 100
                 Phone.Send('boot', { phone = data, config = Phone.UIConfig() })
                 Phone.Send('battery', { level = Phone.battery, charging = Phone.charging })
                 return

@@ -18,27 +18,74 @@ const Music = {
   },
   state() { return { station: this.stations()[this.index] || null, playing: this.playing, loading: this.loading, volume: this.volume }; },
 
-  play(i) {
+  /** every address a station can be played from (SomaFM has several stream servers) */
+  urlsFor(st) {
+    const list = [].concat(st && st.urls || [], st && st.url || []).filter(u => typeof u === 'string' && u);
+    const extra = [];
+    list.forEach(u => {
+      const m = u.match(/^https?:\/\/ice\d+\.somafm\.com\/(.+)$/);
+      if (m) ['ice1', 'ice2', 'ice4', 'ice5', 'ice6'].forEach(srv => extra.push(`https://${srv}.somafm.com/${m[1]}`));
+    });
+    return [...new Set(list.concat(extra))];
+  },
+
+  ensureAudio() {
+    if (this.audio) return this.audio;
+    const a = this.audio = new Audio();
+    a.preload = 'none';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.addEventListener('playing', () => { clearTimeout(this.watchdog); this.loading = false; this.emit(); });
+    a.addEventListener('waiting', () => { if (this.playing) { this.loading = true; this.emit(); } });
+    a.addEventListener('error', () => this.failed(a.error));
+    a.addEventListener('ended', () => this.failed(new Error('ended')));
+    return a;
+  },
+
+  play(i, attempt = 0) {
     const st = this.stations()[i];
     if (!st) return;
-    if (!this.audio) {
-      this.audio = new Audio();
-      this.audio.preload = 'none';
-      this.audio.addEventListener('playing', () => { this.loading = false; this.emit(); });
-      this.audio.addEventListener('waiting', () => { this.loading = true; this.emit(); });
-      this.audio.addEventListener('error', () => { if (this.playing) { this.playing = false; this.loading = false; this.emit(); UI.toast(t('Station unavailable')); } });
-    }
+    const urls = this.urlsFor(st);
+    if (!urls.length) return UI.toast(t('Station unavailable'));
+    const a = this.ensureAudio();
+    clearTimeout(this.watchdog);
     this.index = i;
-    this.audio.src = st.url;
-    this.audio.volume = this.volume;
+    this.attempt = attempt;
+    this.token = (this.token || 0) + 1;
+    const token = this.token;
+    a.src = urls[attempt];
+    a.volume = this.volume;
     this.playing = true;
     this.loading = true;
-    this.audio.play().catch(() => { this.playing = false; this.loading = false; this.emit(); });
+    const pr = a.play();
+    if (pr && pr.catch) pr.catch(err => { if (token === this.token && (!err || err.name !== 'AbortError')) this.failed(err); });
+    // a stream that never starts counts as broken: try the next server
+    this.watchdog = setTimeout(() => { if (token === this.token && this.playing && this.loading) this.failed(new Error('timeout')); }, 12000);
     this.emit();
   },
+
+  failed(err) {
+    if (!this.playing) return;               // stopped on purpose
+    const st = this.stations()[this.index];
+    const urls = this.urlsFor(st);
+    console.warn('[xphone] music: cannot play', this.audio && this.audio.src, err ? (err.message || err.name || 'code ' + err.code) : '');
+    if (this.attempt + 1 < urls.length) return this.play(this.index, this.attempt + 1);
+    clearTimeout(this.watchdog);
+    this.stopAudio();
+    this.emit();
+    UI.toast(t('Station unavailable'));
+  },
+
+  stopAudio() {
+    this.playing = false;
+    this.loading = false;
+    this.token = (this.token || 0) + 1;
+    if (this.audio) { this.audio.pause(); this.audio.removeAttribute('src'); this.audio.load(); }
+  },
+
   toggle() {
     if (this.index < 0) return this.play(0);
-    if (this.playing) { this.audio.pause(); this.audio.removeAttribute('src'); this.audio.load(); this.playing = false; this.loading = false; this.emit(); }
+    if (this.playing) { clearTimeout(this.watchdog); this.stopAudio(); this.emit(); }
     else this.play(this.index);
   },
   next() { const n = this.stations().length; if (n) this.play((this.index + 1 + n) % n); },

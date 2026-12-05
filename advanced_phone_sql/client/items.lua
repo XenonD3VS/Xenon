@@ -62,7 +62,7 @@ exports('usePowerbank', function(data, slot)
             Phone.SetBattery(res.battery)
             Phone.GameNotify(L('powerbank_used'), 'success')
         else
-            Phone.GameNotify(res and res.error == 'no_phone' and L('no_phone') or L('powerbank_failed'), 'error')
+            Phone.GameNotify(res and res.error == 'no_phone' and L('no_phone') or res and res.error == 'battery_disabled' and L('powerbank_not_needed') or L('powerbank_failed'), 'error')
         end
     end
     charging = false

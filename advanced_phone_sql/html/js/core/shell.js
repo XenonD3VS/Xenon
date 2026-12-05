@@ -293,7 +293,7 @@ const Shell = {
         h('div.cc-round', { html: iconHTML('moon', 20), style: { background: s.dnd ? '#5e5ce6' : '' } }), h('span', s.dnd ? t('Do Not Disturb') : t('Focus'))),
       h('div.cc-tile', { html: iconHTML('timer', 26), onclick: () => OS.openApp('clock', { tab: 'timer' }) }),
       h('div.cc-tile', { html: iconHTML('calculator', 26), onclick: () => OS.openApp('calculator') }),
-      h('div.cc-tile' + (s.lowPower ? '.on' : ''), { html: iconHTML('battery', 26), onclick: () => { toggle('lowPower')(); NUI.post('battery', { lowPower: OS.settings.lowPower }); } }),
+      OS.config.battery !== false ? h('div.cc-tile' + (s.lowPower ? '.on' : ''), { html: iconHTML('battery', 26), onclick: () => { toggle('lowPower')(); NUI.post('battery', { lowPower: OS.settings.lowPower }); } }) : null,
       h('div.cc-tile', { html: iconHTML('camera-fill', 26), onclick: () => OS.openApp('camera') })));
   },
 
@@ -313,7 +313,58 @@ const Shell = {
       h('div.page-dots#page-dots'),
       h('div.home-search', { onclick: () => this.spotlight() }, icon('search', '', 13), t('Search')),
       h('div.dock#dock'));
-    $('#home-pages').addEventListener('scroll', debounce(() => this.updateDots(), 60), { passive: true });
+    const wrap = $('#home-pages');
+    wrap.addEventListener('scroll', debounce(() => this.updateDots(), 60), { passive: true });
+
+    // a mouse cannot swipe: wheel, drag, page dots and arrow keys switch pages too
+    let wheelLock = 0;
+    wrap.addEventListener('wheel', e => {
+      if (this.editing) return;
+      const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (Math.abs(d) < 3) return;
+      e.preventDefault();
+      if (Date.now() < wheelLock) return;
+      wheelLock = Date.now() + 420;
+      this.pageBy(d > 0 ? 1 : -1);
+    }, { passive: false });
+
+    let drag = null;
+    wrap.addEventListener('pointerdown', e => {
+      if (this.editing || e.button !== 0 || e.pointerType === 'touch') return;
+      drag = { x: e.clientX, y: e.clientY, left: wrap.scrollLeft, moved: false };
+    });
+    window.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      if (!drag.moved) {
+        if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
+        drag.moved = true;
+        wrap.classList.add('dragging');
+      }
+      wrap.scrollLeft = drag.left - dx / OSScale();
+    });
+    window.addEventListener('pointerup', e => {
+      if (!drag) return;
+      const d = drag;
+      drag = null;
+      if (!d.moved) return;
+      wrap.classList.remove('dragging');
+      const w = wrap.clientWidth || 1;
+      const dx = (e.clientX - d.x) / OSScale();
+      let page = Math.round(d.left / w);
+      if (dx < -w * 0.12) page++; else if (dx > w * 0.12) page--;
+      this.scrollHome(clamp(page, 0, wrap.children.length - 1));
+      // the click that ends a drag must not open a widget
+      const stop = ev => { ev.stopPropagation(); ev.preventDefault(); };
+      window.addEventListener('click', stop, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', stop, true), 60);
+    });
+  },
+
+  homePage() { const wrap = $('#home-pages'); return Math.round(wrap.scrollLeft / (wrap.clientWidth || 1)); },
+  pageBy(d) {
+    const wrap = $('#home-pages');
+    this.scrollHome(clamp(this.homePage() + d, 0, wrap.children.length - 1));
   },
 
   normalizeLayout() {
@@ -381,7 +432,7 @@ const Shell = {
     const wrap = $('#home-pages');
     const n = wrap.children.length;
     const cur = Math.round(wrap.scrollLeft / (wrap.clientWidth || 1));
-    swap($('#page-dots'), n > 1 ? Array.from({ length: n }, (_, i) => h('i' + (i === cur ? '.on' : ''))) : null);
+    swap($('#page-dots'), n > 1 ? Array.from({ length: n }, (_, i) => h('i' + (i === cur ? '.on' : ''), { onclick: () => this.scrollHome(i) })) : null);
   },
 
   scrollHome(page) { $('#home-pages').scrollTo({ left: page * $('#home-pages').clientWidth }); },

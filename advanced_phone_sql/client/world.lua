@@ -13,6 +13,7 @@ local function reportState(force)
 end
 
 function Phone.SetBattery(value, charging)
+    if not Config.Battery.Enabled then value, charging = 100, false end
     value = math.floor(XPhone.Clamp(tonumber(value) or 0, 0, 100))
     local wasDead = Phone.dead
     Phone.battery = value

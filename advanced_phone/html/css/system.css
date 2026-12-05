@@ -178,7 +178,9 @@
 .widget-cal .wc-event span { font-size: 11.5px; opacity: .6; }
 
 .page-dots { display: flex; justify-content: center; gap: 8px; height: 22px; align-items: center; }
-.page-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .35); transition: background .2s; }
+.page-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .35); transition: background .2s; position: relative; cursor: pointer; }
+.page-dots i::before { content: ''; position: absolute; inset: -7px -5px; }
+.home-pages.dragging { scroll-snap-type: none; scroll-behavior: auto; cursor: grabbing; }
 .page-dots i.on { background: #fff; }
 .home-search {
   align-self: center; margin: 2px 0 12px; height: 30px; padding: 0 14px; border-radius: 15px; display: flex; align-items: center; gap: 5px;

@@ -93,6 +93,7 @@ uvidíš v konzoli červenou hlášku s cestou.
 | Přepnout kurzor (chůze s otevřeným telefonem) | levý `ALT` |
 | Příkaz | `/phone` |
 | Skrytí čísla při volání | před číslo napiš `#31#` |
+| Další plocha | kolečko myši, tažení myší do strany, klik na tečky nad „Hledat“ nebo šipky ← → |
 
 ---
 
@@ -121,7 +122,7 @@ Systémové funkce:
 - Dynamic Island (hovory, minutka, rádio, nabíjení, AirShare);
 - ovládací centrum a centrum oznámení;
 - **AirShare**, tedy sdílení fotky, kontaktu nebo polohy hráči poblíž;
-- baterie s nabíjením ve vozidle;
+- baterie s nabíjením ve vozidle (výchozí vypnutá: `Config.Battery.Enabled = false` – telefon se nevybije a stav baterie se nezobrazuje);
 - signál podle vzdálenosti od vysílačů;
 - režim letadlo a režim Nerušit;
 - tmavý režim, tapety a barvy rámečku;
@@ -147,7 +148,8 @@ Všechno je v `config.lua` a každá volba má komentář. Nejčastější úpra
 | `Config.Wallet` | banka (`Provider`: vel_banking / framework / telefon), limit převodu, měna |
 | `Config.Social.Verified` | účty, které dostanou modrou fajfku |
 | `Config.Crypto.Coins` | měny, jejich cena a volatilita |
-| `Config.Music.Stations` | internetová rádia |
+| `Config.Music.Stations` | internetová rádia (`url`, případně záložní `urls = { ... }`) |
+| `Config.Battery.Enabled` | `false` = telefon se nikdy nevybije, baterie se nikde nezobrazuje |
 
 ### Fotky
 
@@ -320,6 +322,10 @@ html/                 rozhraní telefonu (HTML, CSS, JS, bez buildování)
   databázový uživatel právo `CREATE` a `ALTER`?
 - **Telefon je moc velký / malý:** v `config.lua` změň `Config.UI.Size` (např. `0.5` = polovina
   výšky obrazovky). Hráč si velikost doladí sám v *Nastavení → Displej a jas → Velikost telefonu*.
+- **Fotoaparát ukazuje modrou plochu:** obraz ze hry se do telefonu nenačetl. Od verze 1.1.2 je
+  opravený; když by se to vrátilo, aktualizuj FiveM klienta (artefakty) a restartuj hru.
+- **Rádio nehraje:** v F8 hledej `[xphone] music: cannot play …` – je tam adresa a důvod. Telefon sám
+  zkouší záložní servery SomaFM; vlastní stanice přidáš do `Config.Music.Stations` (přímý MP3 stream přes https).
 - **V F8 je `call:start unavailable`:** volaný není dostupný – hráč je offline, nemá u sebe
   telefon, nebo u služby nikdo není ve službě (sebe si nezavoláš). Od verze 1.1.1 se tahle
   běžná odpověď do konzole nevypisuje a telefon místo toho nabídne žádost nebo zprávu.

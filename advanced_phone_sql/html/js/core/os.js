@@ -60,7 +60,7 @@ const OS = {
     this.badges = phone.badges || {};
     this.apps = phone.apps || [];
     this.companies = phone.companies || [];
-    this.battery = phone.battery != null ? phone.battery : 100;
+    this.battery = this.config.battery === false ? 100 : (phone.battery != null ? phone.battery : 100);
     this.timeOffset = (phone.serverTime || Math.floor(Date.now() / 1000)) - Math.floor(Date.now() / 1000);
 
     Fmt.cfg.numberFormat = this.config.numberFormat || Fmt.cfg.numberFormat;
@@ -421,8 +421,9 @@ const StatusBar = {
     if (OS.settings.airplane) right.appendChild(h('span.sb-plane', { html: iconHTML('airplane', 16) }));
     else right.appendChild(h('div.sb-signal', [1, 2, 3, 4].map(i => h('i' + (i <= bars ? '.on' : '')))));
     if (OS.settings.wifi && !OS.settings.airplane) right.appendChild(h('span', { html: iconHTML('wifi', 17), style: { marginTop: '-1px' } }));
+    if (OS.config.battery === false) return;   // battery off: no battery in the status bar
     right.appendChild(h('div.sb-battery' + (lvlCls ? '.' + lvlCls : ''),
-      OS.settings.batteryPercent !== false && OS.config.battery !== false ? h('span', bat) : null,
+      OS.settings.batteryPercent !== false ? h('span', bat) : null,
       h('div.shell', h('div.level', { style: { width: Math.max(4, bat) + '%' } }), OS.charging ? h('div.bolt', { html: iconHTML('bolt', 10) }) : null)));
   },
 };
@@ -460,6 +461,7 @@ NUI.on('boot', data => OS.boot(data));
 NUI.on('open', () => OS.open());
 NUI.on('close', () => OS.close());
 NUI.on('battery', d => {
+  if (OS.config.battery === false) { OS.battery = 100; OS.charging = false; OS.dead = false; return; }
   const prev = OS.battery;
   const wasCharging = OS.charging;
   OS.battery = d.level;
@@ -502,6 +504,10 @@ document.addEventListener('focusout', e => {
   if (e.target.matches('input, textarea, [contenteditable]')) NUI.post('typing', { value: false });
 });
 document.addEventListener('keydown', e => {
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && OS.isOpen && !OS.locked && !OS.active && !e.target.matches('input, textarea, [contenteditable]')) {
+    Shell.pageBy(e.key === 'ArrowRight' ? 1 : -1);
+    return;
+  }
   if (e.key === 'Escape') {
     e.preventDefault();
     if (OS.isOpen) OS.requestClose();

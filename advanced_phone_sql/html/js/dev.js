@@ -242,6 +242,7 @@
       if (q.get('lang')) cfg.locale = q.get('lang');
       if (q.get('setup')) settings.setupDone = false;
       if (q.get('dark')) settings.darkMode = true;
+      if (q.get('nobat')) cfg.battery = false;
       NUI.handlers.boot({ phone: R['phone:load'](), config: cfg });
       NUI.handlers.battery({ level: 82, charging: false });
       setTimeout(() => {

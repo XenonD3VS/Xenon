@@ -309,7 +309,7 @@ Phone.Callback('phone:load', function(src)
         name = row.name,
         email = row.email,
         settings = row.settings,
-        battery = row.battery or 100,
+        battery = Config.Battery.Enabled and (row.battery or 100) or 100,
         signal = 4,
         open = false,
     }
@@ -374,8 +374,14 @@ Phone.Callback('phone:setName', function(src, data, p)
     return { name = p.name, email = p.email }
 end)
 
+-- with Config.Battery.Enabled = false a phone never runs flat
+function Phone.HasBattery(p)
+    if not Config.Battery.Enabled then return true end
+    return (p and p.battery or 100) > 0
+end
+
 Phone.Callback('phone:state', function(src, data, p)
-    if type(data.battery) == 'number' then
+    if type(data.battery) == 'number' and Config.Battery.Enabled then
         p.battery = XPhone.Clamp(math.floor(data.battery), 0, 100)
     end
     if type(data.signal) == 'number' then p.signal = data.signal end
@@ -564,6 +570,7 @@ end)
 -- power bank: charges the phone to 100 % (the item is used up)
 Phone.Callback('phone:usePowerbank', function(src, data, p)
     if not Bridge.HasPhoneItem(src) then return { error = 'no_phone' } end
+    if not Config.Battery.Enabled then return { error = 'battery_disabled' } end
     if not Bridge.RemoveItem(src, Config.Item.Powerbank or 'powerbank', tonumber(data.slot)) then return { error = 'no_item' } end
     p.battery = 100
     DB.Update('phone_phones', { id = p.id }, { battery = 100 })
@@ -583,7 +590,7 @@ RegisterCommand('phonemoney', function(src, args)
 end, false)
 
 RegisterCommand('phonebattery', function(src, args)
-    if not isAdmin(src) then return end
+    if not isAdmin(src) or not Config.Battery.Enabled then return end
     local target, value = tonumber(args[1]) or src, tonumber(args[2]) or 100
     if not Phone.players[target] then return end
     TriggerClientEvent('xphone:client:setBattery', target, value)

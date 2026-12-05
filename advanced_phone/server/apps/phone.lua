@@ -229,7 +229,7 @@ Phone.Callback('call:start', function(src, data, p)
         -- rings every employee on duty who takes company calls (job / ACE / hired in the phone)
         for _, s in ipairs(Phone.EmployeesOnDuty(company.id, true)) do
             local tp = Phone.players[s]
-            if s ~= src and not inCall[s] and tp and not tp.settings.airplane and (tp.battery or 100) > 0
+            if s ~= src and not inCall[s] and tp and not tp.settings.airplane and Phone.HasBattery(tp)
                 and not (Config.Signal.Enabled and (tp.signal or 4) <= 0) then
                 targets[#targets + 1] = s
             end
@@ -241,7 +241,7 @@ Phone.Callback('call:start', function(src, data, p)
         local exists = tp or DB.FindOne('phone_phones', { number = number })
         if not exists then return { error = 'invalid_number' } end
         local blocked = isBlocked((tp and tp.settings) or (type(exists.settings) == 'table' and exists.settings) or {}, p.number)
-        local unavailable = blocked or not tp or tp.settings.airplane or (tp.battery or 100) <= 0
+        local unavailable = blocked or not tp or tp.settings.airplane or not Phone.HasBattery(tp)
             or (Config.Signal.Enabled and (tp.signal or 4) <= 0) or not Bridge.HasPhoneItem(target)
         if unavailable then
             if not blocked then

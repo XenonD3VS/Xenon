@@ -5,7 +5,7 @@ lua54 'yes'
 name 'advanced_phone'
 author 'XenonD3VS'
 description 'Xenon Phone – iOS styled standalone smartphone (bez databáze / JSON úložiště)'
-version '1.1.1'
+version '1.1.2'
 
 ui_page 'html/index.html'
 

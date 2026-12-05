@@ -71,8 +71,9 @@ Config.UI = {
 }
 
 --[[ BATERIE ]]---------------------------------------------------------------
+-- Enabled = false: telefon se nikdy nevybije, nic se neodečítá a stav baterie se nikde nezobrazuje
 Config.Battery = {
-    Enabled = true,
+    Enabled = false,
     DrainOpen = 40,             -- kolik sekund trvá ztráta 1 % při otevřeném telefonu
     DrainClosed = 150,          -- kolik sekund trvá ztráta 1 % při zavřeném telefonu
     LowPowerMultiplier = 2.0,   -- úsporný režim prodlužuje výdrž
