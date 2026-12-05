@@ -92,7 +92,8 @@ class GameView {
     const cfg = (OS.config && OS.config.camera) || {};
     this.pref = cfg.preview || 'auto';
     this.fps = clamp(Number(cfg.fps) || 10, 2, 30);
-    this.canShot = cfg.screenshot !== false;
+    // screenshot-basic may start after the phone loaded: the first request tells for sure (error no_screenshot)
+    this.canShot = true;
     if (!NUI.inGame) this.mode = this.pref === 'screenshot' ? 'shot' : 'demo';
     else if (this.pref === 'screenshot' || (this.pref === 'auto' && GameView.hookFailed)) this.mode = this.canShot ? 'shot' : 'none';
     else {
