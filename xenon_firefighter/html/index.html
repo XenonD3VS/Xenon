@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="panel" class="card hidden">
+  <div class="head"><span>ČERPADLO <b id="plate"></b></span><span><kbd>ESC</kbd> <a id="x1">Zavřít</a></span></div>
+  <div class="gauges">
+    <div class="box"><canvas id="g1" width="180" height="150"></canvas><div class="lbl">SÁNÍ</div><div class="val"><b id="suction">0</b> PSI</div></div>
+    <div class="box"><canvas id="g2" width="180" height="150"></canvas><div class="lbl">VÝTLAK</div><div class="val"><b id="outlet">0</b> PSI</div></div>
+    <div class="box tank"><div class="lbl">NÁDRŽ</div><div class="bar"><div id="tankfill"></div><span id="tankpct">100 %</span></div><div class="val"><b id="tankl">4000</b> / <span id="tankmax">4000</span> l</div></div>
+  </div>
+  <div class="ctrl">
+    <button id="pumpbtn" class="gold">Čerpadlo <b id="pumpst">Vypnuto</b></button>
+    <span class="dim">Nastavený tlak</span>
+    <button id="minus">−</button><span class="setv"><b id="setv">180</b> PSI</span><button id="plus">+</button>
+    <button id="idle">Volnoběh</button><button id="preset">Preset</button>
+    <span class="rpm"><small>Otáčky</small><b id="rpm">900</b></span>
+  </div>
+  <div class="sect"><span>VENTILY</span><span>TLAK</span></div>
+  <div class="row"><div><b>Výtok A</b><small id="outA">Nic nepřipojeno</small></div><span class="p" id="pA">0 PSI</span><button class="gold v" data-v="outA">Otevřeno</button></div>
+  <div class="row"><div><b>Výtok B</b><small id="outB">Nic nepřipojeno</small></div><span class="p" id="pB">0 PSI</span><button class="gold v" data-v="outB">Otevřeno</button></div>
+  <div class="row"><div><b>Nádrž → čerpadlo</b><small>Voda z nádrže do výtoků</small></div><span class="p"></span><button class="gold v" data-v="tankToPump">Otevřeno</button></div>
+  <div class="row"><div><b>Sání z hydrantu</b><small id="hyinfo">Hydrant nepřipojen</small></div><span class="p" id="pH">0 PSI</span><span><button id="hyc">Připojit</button> <button class="gold v" data-v="hydrant">Zavřeno</button></span></div>
+  <div class="row"><div><b>Plnění nádrže</b><small>Z hydrantu do nádrže</small></div><span class="p"></span><button class="gold v" data-v="fillTank">Zavřeno</button></div>
+  <div class="row"><div><b>Pěna</b><small>Pěnidlo <span id="foam">200</span> / <span id="foammax">200</span> l <a id="foamref">Doplnit kanystr (+20 l)</a></small></div><span class="p"></span><button class="v" data-v="foam">Vypnuto</button></div>
+</div>
+
+<div id="hose" class="card small hidden">
+  <h3>Hadice</h3>
+  <label>Velikost hadice *</label><p>Silnější hadice unese více vody (vyšší výkon proudnice), D jen nízký výkon.</p>
+  <select id="hsize"></select>
+  <label>Délka hadice *</label>
+  <select id="hlen"></select>
+  <div class="btns"><button id="hcancel">CANCEL</button><button id="hok" class="gold">CONFIRM</button></div>
+</div>
+
+<div id="prog" class="hidden"><small id="plabel"></small><div class="pb"><i id="pfill"></i></div></div>
+<script src="script.js"></script>
+</body></html>

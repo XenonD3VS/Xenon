@@ -1,0 +1,70 @@
+-- Stav čerpadla na serveru (klíč = netId vozidla)
+local trucks = {}
+
+local function getTruck(netId)
+    if not trucks[netId] then
+        trucks[netId] = {
+            pump = false, pressure = Config.DefaultPressure, rpm = Config.IdleRpm,
+            tank = Config.Tank, foam = Config.Foam,
+            valves = { outA = true, outB = true, tankToPump = true, hydrant = false, fillTank = false, foam = false },
+            hydrantConnected = false,
+        }
+    end
+    return trucks[netId]
+end
+
+local function push(netId)
+    TriggerClientEvent('xenon_ff:sync', -1, netId, trucks[netId])
+end
+
+RegisterNetEvent('xenon_ff:request', function(netId)
+    local src = source
+    if not Config.HasAccess(src) then return TriggerClientEvent('xenon_ff:notify', src, Config.Lang.noAccess) end
+    TriggerClientEvent('xenon_ff:sync', src, netId, getTruck(netId))
+end)
+
+RegisterNetEvent('xenon_ff:set', function(netId, key, value, sub)
+    local t = getTruck(netId)
+    if key == 'pump' then
+        t.pump = value and true or false
+        t.rpm = t.pump and Config.WorkRpm or Config.IdleRpm
+    elseif key == 'pressure' then
+        t.pressure = math.max(0, math.min(Config.MaxPressure, tonumber(value) or t.pressure))
+    elseif key == 'valve' and t.valves[sub] ~= nil then
+        t.valves[sub] = value and true or false
+    elseif key == 'hydrantConnected' then
+        t.hydrantConnected = value and true or false
+        if not t.hydrantConnected then t.valves.hydrant = false; t.valves.fillTank = false end
+    elseif key == 'foamRefill' then
+        t.foam = math.min(Config.Foam, t.foam + Config.FoamRefill)
+    end
+    push(netId)
+end)
+
+-- Klient hlásí spotřebu (litry)
+RegisterNetEvent('xenon_ff:consume', function(netId, water, foam)
+    local t = getTruck(netId)
+    t.tank = math.max(0, t.tank - (tonumber(water) or 0))
+    t.foam = math.max(0, t.foam - (tonumber(foam) or 0))
+    push(netId)
+end)
+
+-- Plnění nádrže z hydrantu (1x za sekundu)
+CreateThread(function()
+    while true do
+        Wait(1000)
+        for id, t in pairs(trucks) do
+            if t.hydrantConnected and t.valves.hydrant and t.valves.fillTank and t.tank < Config.Tank then
+                t.tank = math.min(Config.Tank, t.tank + 60)
+                push(id)
+            end
+        end
+    end
+end)
+
+-- Admin: vytvoření požáru před sebou
+RegisterCommand('spawnfire', function(src)
+    if src ~= 0 and not IsPlayerAceAllowed(src, Config.AdminAce) then return end
+    if src == 0 then return end
+    TriggerClientEvent('xenon_ff:spawnFire', src)
+end, false)

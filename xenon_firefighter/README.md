@@ -1,0 +1,13 @@
+# xenon_firefighter
+Standalone (bez frameworku) hasičský skript pro FiveM.
+
+**Instalace:** složku dej do `resources/`, do `server.cfg` přidej `ensure xenon_firefighter`.
+Volitelně `add_ace group.admin xenon.firefighter.admin allow` pro `/spawnfire` (testovací požár).
+
+**Použití (podle videa):**
+1. Přijď k hasičskému vozu (`firetruk`) → `E` ovládací panel: čerpadlo, tlak (± PSI, Preset, Volnoběh), ventily Výtok A/B, nádrž→čerpadlo, sání z hydrantu, plnění nádrže, pěna.
+2. `G` u vozu → menu Hadice (velikost D25/C52/B75 a délka 20–250 m) → CONFIRM → pokládání hadice s progress barem.
+3. Drž `LMB` pro stříkání (musí být zapnuté čerpadlo, otevřený Výtok A a voda v nádrži); dosah a spotřeba závisí na tlaku a průměru hadice. Hasí požáry i hořící auta.
+4. `G` u vozu = sbalení hadice (progress bar).
+
+Vše se nastavuje v `config.lua`. Mimo Lua syntax jsem skript v samotné hře netestoval.
