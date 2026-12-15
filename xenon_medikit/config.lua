@@ -32,7 +32,7 @@ Config.Revive = {
     method = 'auto',
     customEvent = nil,    -- pro method='custom': název CLIENT eventu, který se zavolá na oživovaném hráči (dostane health)
 }
--- Které statebagy znamenají "hráč je v bezvědomí" (kontroluje se i zdraví <= 101 a smrt peda)
+-- Hráč je "mrtvý", když je jeho ped mrtvý, nebo má některý z těchto statebagů (death systémy) – zdraví (HP) se nehodnotí
 Config.DownedStates = { 'xemsDown', 'isDead', 'dead', 'isdead', 'is_dead' }
 Config.Debug = true       -- výpisy do serverové konzole a F8 (po odladění dej false)
 Config.TreatOthersDistance = 2.0

@@ -5,13 +5,13 @@ local bleeding = false
 local function isDowned(sid, ped)
     local st = Player(sid).state
     for _, k in ipairs(Config.DownedStates) do if st[k] then return true end end
-    return IsPedDeadOrDying(ped, true) or IsEntityDead(ped) or GetEntityHealth(ped) <= 101
+    return IsEntityDead(ped) or IsPedDeadOrDying(ped, true)
 end
 
 -- nativní oživení (záloha pro cizí death systémy)
 RegisterNetEvent('xmk:nativeRevive', function(health)
     local ped = PlayerPedId()
-    if IsEntityDead(ped) or GetEntityHealth(ped) <= 101 then
+    if IsEntityDead(ped) then
         local c = GetEntityCoords(ped)
         NetworkResurrectLocalPlayer(c.x, c.y, c.z, GetEntityHeading(ped), true, false)
         ped = PlayerPedId(); ClearPedTasksImmediately(ped); SetEntityHealth(ped, health or 150)

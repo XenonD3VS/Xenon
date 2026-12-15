@@ -6,7 +6,7 @@ local function isDowned(target)
     local st = Player(target).state
     for _, k in ipairs(Config.DownedStates) do if st[k] then return true end end
     local ped = GetPlayerPed(target)
-    return ped ~= 0 and GetEntityHealth(ped) <= 101
+    return ped ~= 0 and GetEntityHealth(ped) <= 0   -- mrtvý ped má zdraví 0
 end
 
 local function reviveTarget(target, health)
