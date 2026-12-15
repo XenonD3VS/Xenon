@@ -2,6 +2,23 @@ local holding, prop, boxes, zones = false, nil, {}, {}
 local busy, placing = false, false
 local bleeding = false
 
+local function isDowned(sid, ped)
+    local st = Player(sid).state
+    for _, k in ipairs(Config.DownedStates) do if st[k] then return true end end
+    return IsPedDeadOrDying(ped, true) or IsEntityDead(ped) or GetEntityHealth(ped) <= 101
+end
+
+-- nativní oživení (záloha pro cizí death systémy)
+RegisterNetEvent('xmk:nativeRevive', function(health)
+    local ped = PlayerPedId()
+    if IsEntityDead(ped) or GetEntityHealth(ped) <= 101 then
+        local c = GetEntityCoords(ped)
+        NetworkResurrectLocalPlayer(c.x, c.y, c.z, GetEntityHeading(ped), true, false)
+        ped = PlayerPedId(); ClearPedTasksImmediately(ped); SetEntityHealth(ped, health or 150)
+        LocalPlayer.state:set('xmkBleed', false, true)
+    end
+end)
+
 local function notify(m) TriggerEvent('ox_lib:notify', { description = m, type = 'inform' }) end
 local function helpText(m) BeginTextCommandDisplayHelp('STRING'); AddTextComponentSubstringPlayerName(m); EndTextCommandDisplayHelp(0, false, false, -1) end
 local function loadAnim(d) RequestAnimDict(d); while not HasAnimDictLoaded(d) do Wait(0) end end
@@ -134,7 +151,7 @@ RegisterNetEvent('xmk:useItem', function(item)
             if p ~= PlayerId() then
                 local sid = GetPlayerServerId(p)
                 local d = #(me - GetEntityCoords(GetPlayerPed(p)))
-                if d < bd and Player(sid).state.xemsDown then target, bd = sid, d end
+                if d < bd and isDowned(sid, GetPlayerPed(p)) then target, bd = sid, d end
             end
         end
     elseif pid then
@@ -204,3 +221,21 @@ AddEventHandler('onResourceStop', function(r)
     removeProp()
     for _, z in ipairs(zones) do exports.ox_target:removeZone(z) end
 end)
+
+-- Diagnostika: /xmk_check u hráče, kterého chceš oživit
+RegisterCommand('xmk_check', function()
+    local me = GetEntityCoords(PlayerPedId())
+    for _, p in ipairs(GetActivePlayers()) do
+        if p ~= PlayerId() then
+            local ped, sid = GetPlayerPed(p), GetPlayerServerId(p)
+            local d = #(me - GetEntityCoords(ped))
+            if d < 6.0 then
+                local st = {}
+                for _, k in ipairs(Config.DownedStates) do st[#st + 1] = k .. '=' .. tostring(Player(sid).state[k]) end
+                print(('[xenon_medikit] hráč %d vzdál. %.1f m | zdraví %d | mrtvý %s | %s | downed=%s'):format(
+                    sid, d, GetEntityHealth(ped), tostring(IsEntityDead(ped)), table.concat(st, ' '), tostring(isDowned(sid, ped))))
+                notify(('Hráč %d: zdraví %d, downed=%s'):format(sid, GetEntityHealth(ped), tostring(isDowned(sid, ped))))
+            end
+        end
+    end
+end, false)

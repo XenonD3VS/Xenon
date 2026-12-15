@@ -2,6 +2,36 @@ local OX = exports.ox_inventory
 local I = Config.Items
 local held, boxes, pending, registered = {}, {}, {}, {}
 
+local function isDowned(target)
+    local st = Player(target).state
+    for _, k in ipairs(Config.DownedStates) do if st[k] then return true end end
+    local ped = GetPlayerPed(target)
+    return ped ~= 0 and GetEntityHealth(ped) <= 101
+end
+
+local function reviveTarget(target, health)
+    local m = Config.Revive.method
+    local function up(r) return GetResourceState(r) == 'started' end
+    if m == 'auto' then
+        if up('xenon_ems') then m = 'xenon_ems'
+        elseif up('esx_ambulancejob') then m = 'esx_ambulancejob'
+        elseif up('wasabi_ambulance') then m = 'wasabi'
+        elseif up('ars_ambulancejob') then m = 'ars'
+        elseif up('qbx_medical') then m = 'qbx'
+        else m = 'native' end
+    end
+    dbg('revive metodou', m, 'cíl', target)
+    if m == 'xenon_ems' then TriggerClientEvent('xenon_ems:doRevive', target, health)
+    elseif m == 'esx_ambulancejob' then TriggerClientEvent('esx_ambulancejob:revive', target)
+    elseif m == 'wasabi' then TriggerClientEvent('wasabi_ambulance:revive', target)
+    elseif m == 'ars' then TriggerClientEvent('ars_ambulancejob:healPlayer', target, { revive = true })
+    elseif m == 'qbx' then TriggerClientEvent('qbx_medical:client:playerRevived', target)
+    elseif m == 'custom' and Config.Revive.customEvent then TriggerClientEvent(Config.Revive.customEvent, target, health)
+    end
+    -- vždy i nativní oživení (pro případ, že cizí script event nezná) – jen pokud je cíl opravdu mrtvý
+    TriggerClientEvent('xmk:nativeRevive', target, health)
+end
+
 local function dbg(...) if Config.Debug then print('^3[xenon_medikit]^7', ...) end end
 local function notify(src, m) TriggerClientEvent('ox_lib:notify', src, { description = m, type = 'inform' }) end
 local function newId() return ('%x%x'):format(os.time(), math.random(0x10000, 0xFFFFF)) end
@@ -160,7 +190,7 @@ RegisterNetEvent('xmk:requestUse', function(item, target)
         if not GetPlayerName(target) then return end
         if #(GetEntityCoords(GetPlayerPed(src)) - GetEntityCoords(GetPlayerPed(target))) > Config.TreatOthersDistance + 2.0 then return end
     else target = src end
-    if item == I.lifepack and Config.Lifepack.reviveOnly and not Player(target).state.xemsDown then
+    if item == I.lifepack and Config.Lifepack.reviveOnly and not isDowned(target) then
         return notify(src, Config.Lang.needDowned)
     end
     pending[src] = { item = item, target = target, t = GetGameTimer() }
@@ -172,11 +202,11 @@ RegisterNetEvent('xmk:finishUse', function()
     if not p then return end
     local cfg = cfgOf(p.item)
     if GetGameTimer() - p.t < cfg.time * 0.9 then return end
-    if p.item == I.lifepack and cfg.reviveOnly and not Player(p.target).state.xemsDown then return end  -- mezitím oživen jinak
+    if p.item == I.lifepack and cfg.reviveOnly and not isDowned(p.target) then return end  -- mezitím oživen jinak
     if not OX:RemoveItem(src, p.item, 1) then return end
     local revived = false
-    if p.item == I.lifepack and cfg.revive and Player(p.target).state.xemsDown then
-        TriggerClientEvent('xenon_ems:doRevive', p.target, cfg.reviveHealth)
+    if p.item == I.lifepack and cfg.revive and isDowned(p.target) then
+        reviveTarget(p.target, cfg.reviveHealth)
         revived = true
     end
     TriggerClientEvent('xmk:effect', p.target, p.item, revived and 0 or cfg.heal, cfg.stopBleed)
