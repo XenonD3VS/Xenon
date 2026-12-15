@@ -25,6 +25,7 @@ local function loadAnim(d) RequestAnimDict(d); while not HasAnimDictLoaded(d) do
 local function loadModel(m) local h = joaat(m); RequestModel(h); while not HasModelLoaded(h) do Wait(0) end return h end
 
 print('[xenon_medikit] klient v' .. Config.VERSION)
+StopGameplayCamShaking(true)  -- případné zbytky třesení ze starších verzí
 CreateThread(function()
     while not NetworkIsPlayerActive(PlayerId()) do Wait(500) end
     Wait(3000); TriggerServerEvent('xmk:ready')
@@ -219,6 +220,8 @@ end)
 AddEventHandler('onResourceStop', function(r)
     if r ~= GetCurrentResourceName() then return end
     removeProp()
+    StopGameplayCamShaking(true)
+    LocalPlayer.state:set('xmkBleed', false, true)
     for _, z in ipairs(zones) do exports.ox_target:removeZone(z) end
 end)
 
