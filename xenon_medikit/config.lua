@@ -23,7 +23,8 @@ Config.MaxPlaceDistance = 3.0
 Config.Bandage  = { time = 6000,  heal = 20,  stopBleed = true }
 Config.Lifepack = {
     time = 14000, heal = 100, stopBleed = true,
-    revive = true,        -- lifepack oživí zraněného hráče (vyžaduje xenon_ems)
+    reviveOnly = true,    -- lifepack jen OŽIVUJE (neléčí); lze použít jen na zraněného hráče (vyžaduje xenon_ems)
+    revive = true,
     reviveHealth = 150,   -- zdraví po oživení
 }
 Config.Debug = true       -- výpisy do serverové konzole a F8 (po odladění dej false)
@@ -60,5 +61,6 @@ Config.Lang = {
     bleedStart = 'Krvácíš! Použij obvaz.',
     bleedStop  = 'Krvácení zastaveno.',
     cancelled  = 'Přerušeno.',
+    needDowned = 'Lifepack slouží k oživení – zraněný hráč musí být poblíž.',
     onlyMedical = 'Do medikitu patří jen bandage a lifepack.',
 }

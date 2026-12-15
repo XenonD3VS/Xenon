@@ -110,7 +110,17 @@ end
 RegisterNetEvent('xmk:useItem', function(item)
     if busy then return end
     local pid, target = nearestOther(), nil
-    if pid then
+    if item == Config.Items.lifepack and Config.Lifepack.reviveOnly then
+        -- lifepack: nejbližší ZRANĚNÝ hráč v dosahu
+        local me, bd = GetEntityCoords(PlayerPedId()), Config.TreatOthersDistance
+        for _, p in ipairs(GetActivePlayers()) do
+            if p ~= PlayerId() then
+                local sid = GetPlayerServerId(p)
+                local d = #(me - GetEntityCoords(GetPlayerPed(p)))
+                if d < bd and Player(sid).state.xemsDown then target, bd = sid, d end
+            end
+        end
+    elseif pid then
         local tp, sid = GetPlayerPed(pid), GetPlayerServerId(pid)
         if GetEntityHealth(tp) < GetEntityMaxHealth(tp) or Player(sid).state.xmkBleed then target = sid end
     end

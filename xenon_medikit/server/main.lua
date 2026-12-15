@@ -154,6 +154,9 @@ RegisterNetEvent('xmk:requestUse', function(item, target)
         if not GetPlayerName(target) then return end
         if #(GetEntityCoords(GetPlayerPed(src)) - GetEntityCoords(GetPlayerPed(target))) > Config.TreatOthersDistance + 2.0 then return end
     else target = src end
+    if item == I.lifepack and Config.Lifepack.reviveOnly and not Player(target).state.xemsDown then
+        return notify(src, Config.Lang.needDowned)
+    end
     pending[src] = { item = item, target = target, t = GetGameTimer() }
     TriggerClientEvent('xmk:startUse', src, item, target ~= src, cfgOf(item).time)
 end)
@@ -163,6 +166,7 @@ RegisterNetEvent('xmk:finishUse', function()
     if not p then return end
     local cfg = cfgOf(p.item)
     if GetGameTimer() - p.t < cfg.time * 0.9 then return end
+    if p.item == I.lifepack and cfg.reviveOnly and not Player(p.target).state.xemsDown then return end  -- mezitím oživen jinak
     if not OX:RemoveItem(src, p.item, 1) then return end
     local revived = false
     if p.item == I.lifepack and cfg.revive and Player(p.target).state.xemsDown then
