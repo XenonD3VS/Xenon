@@ -35,6 +35,7 @@ Config.Anim = {
     other = { 'amb@medic@standing@tendtodead@idle_a', 'idle_a' },
 }
 
+-- Ovládání jde přebindovat v nastavení FiveM (Klávesové zkratky → FiveM → Medikit). Níže jen klávesy v režimu pokládání.
 Config.Keys = { open = 38, place = 47, stow = 177, confirm = 38, cancel = 177, rotL = 44, rotR = 38 } -- E, G, BACKSPACE, Q
 
 Config.Lang = {

@@ -38,6 +38,7 @@ local function closeUI() uiOpen = false; SetNuiFocus(false, false); SendNUIMessa
 RegisterNetEvent('xmk:contents', function(ref, contents, inv, cap)
     SendNUIMessage({ action = uiOpen and 'update' or 'open', ref = ref, contents = contents, inv = inv, cap = cap })
 end)
+RegisterNetEvent('xmk:closeUI', function() closeUI() end)
 RegisterNUICallback('close', function(_, cb) closeUI(); cb(1) end)
 RegisterNUICallback('take', function(d, cb) TriggerServerEvent('xmk:take', d.ref, d.item, d.n); cb(1) end)
 RegisterNUICallback('put',  function(d, cb) TriggerServerEvent('xmk:put',  d.ref, d.item, d.n); cb(1) end)
@@ -49,7 +50,7 @@ local function groundAt(c)
 end
 
 local function placeMode()
-    placing = true
+    placing = true; Wait(150)
     local h = loadModel(Config.Prop)
     local ped = PlayerPedId()
     local ghost = CreateObject(h, 0.0, 0.0, 0.0, false, false, false)
@@ -63,9 +64,9 @@ local function placeMode()
         SetEntityCoordsNoOffset(ghost, c.x, c.y, z, false, false, false)
         SetEntityHeading(ghost, heading)
         helpText(Config.Lang.placeHelp)
-        if IsControlPressed(0, Config.Keys.rotL) then heading = heading + 1.5 end
-        if IsControlJustPressed(0, Config.Keys.confirm) then result = { c.x, c.y, z, heading }; break end
-        if IsControlJustPressed(0, Config.Keys.cancel) then break end
+        if IsControlPressed(0, Config.Keys.rotL) or IsDisabledControlPressed(0, Config.Keys.rotL) then heading = heading + 1.5 end
+        if IsControlJustPressed(0, Config.Keys.confirm) or IsDisabledControlJustPressed(0, Config.Keys.confirm) then result = { c.x, c.y, z, heading }; break end
+        if IsControlJustPressed(0, Config.Keys.cancel) or IsDisabledControlJustPressed(0, Config.Keys.cancel) then break end
     end
     DeleteEntity(ghost); SetModelAsNoLongerNeeded(h); placing = false
     if result then
@@ -85,24 +86,35 @@ local function nearestBox()
     return best
 end
 
+-- Akce přes RegisterKeyMapping (funguje i když jiný script vypíná klávesy; v nastavení FiveM jde přebindovat)
+local function doOpen()
+    if uiOpen or placing or busy then return end
+    if holding then return openUI('held') end
+    local b = nearestBox(); if b then openUI(b.id) end
+end
+local function doPlace()
+    if uiOpen or placing or busy then return end
+    if holding then return placeMode() end
+    local b = nearestBox(); if b then TriggerServerEvent('xmk:pickup', b.id) end
+end
+local function doStow()
+    if uiOpen or placing or busy or not holding then return end
+    TriggerServerEvent('xmk:stow')
+end
+RegisterCommand('xmk_open',  doOpen,  false)
+RegisterCommand('xmk_place', doPlace, false)
+RegisterCommand('xmk_stow',  doStow,  false)
+RegisterKeyMapping('xmk_open',  'Medikit: otevřít',               'keyboard', 'E')
+RegisterKeyMapping('xmk_place', 'Medikit: položit / zvednout',    'keyboard', 'G')
+RegisterKeyMapping('xmk_stow',  'Medikit: schovat do inventáře',  'keyboard', 'BACK')
+
+-- Nápověda (jen zobrazení)
 CreateThread(function()
     while true do
         if uiOpen or placing or busy then Wait(250)
-        elseif holding then
-            Wait(0)
-            helpText(Config.Lang.holdHelp)
-            if IsControlJustPressed(0, Config.Keys.open) then openUI('held') end
-            if IsControlJustPressed(0, Config.Keys.place) then placeMode() end
-            if IsControlJustPressed(0, Config.Keys.stow) then TriggerServerEvent('xmk:stow') end
-        else
-            local b = nearestBox()
-            if b then
-                Wait(0)
-                helpText(Config.Lang.boxHelp)
-                if IsControlJustPressed(0, Config.Keys.open) then openUI(b.id) end
-                if IsControlJustPressed(0, Config.Keys.place) then TriggerServerEvent('xmk:pickup', b.id) end
-            else Wait(400) end
-        end
+        elseif holding then Wait(0); helpText(Config.Lang.holdHelp)
+        elseif nearestBox() then Wait(0); helpText(Config.Lang.boxHelp)
+        else Wait(400) end
     end
 end)
 

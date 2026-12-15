@@ -150,7 +150,11 @@ end
 
 RegisterNetEvent('xmk:open', function(srcRef)
     local src = source; local contents = resolve(src, srcRef)
-    if contents then push(src, srcRef, contents) end
+    if contents then push(src, srcRef, contents)
+    else
+        TriggerClientEvent('xmk:closeUI', src)
+        notify(src, 'Medikit se nepodařilo otevřít (nejsi poblíž, nebo ho nedržíš).')
+    end
 end)
 
 local function valid(item) return item == I.bandage or item == I.lifepack end
