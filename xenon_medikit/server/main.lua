@@ -1,3 +1,33 @@
+-- ===== výchozí hodnoty (doplní volby chybějící ve starším config.lua) =====
+do
+-- Doplní chybějící volby, pokud máš starší config.lua (aby nové funkce fungovaly i bez ručního přepisu configu)
+local function merge(dst, src)
+    for k, v in pairs(src) do
+        if dst[k] == nil then
+            if type(v) == 'table' then dst[k] = merge({}, v) else dst[k] = v end
+        elseif type(v) == 'table' and type(dst[k]) == 'table' then
+            merge(dst[k], v)
+        end
+    end
+    return dst
+end
+
+merge(Config, {
+    Lifepack = { time = 14000, heal = 100, stopBleed = true, reviveOnly = true, revive = true, reviveHealth = 150 },
+    Revive = { method = 'auto' },
+    DownedStates = { 'xemsDown', 'isDead', 'dead', 'isdead', 'is_dead' },
+    DefaultContents = { bandage = 10, lifepack = 1 },
+    Bleed = { active = false, tick = 5000, damageThreshold = 18, damagePerTick = 2, minHealth = 110 },
+    ShowHelp = false,
+    Debug = true,
+    Lang = {
+        needDowned = 'Lifepack slouží k oživení – mrtvý hráč musí být poblíž.',
+        onlyMedical = 'Do medikitu patří jen bandage a lifepack.',
+    },
+})
+Config.VERSION = Config.VERSION or '2.2.1'
+end
+
 local OX = exports.ox_inventory
 local I = Config.Items
 local held, boxes, pending, registered = {}, {}, {}, {}
@@ -237,7 +267,6 @@ end)
 -- ===== Kontrola při startu =====
 CreateThread(function()
     Wait(3000)
-    print('^2[xenon_medikit] verze 2.1.0 spuštěna^7')
     print('^2[xenon_medikit] verze ' .. Config.VERSION .. ' spuštěna | krvácení: ' .. tostring(Config.Bleed.active) .. ' | oživování lifepackem: ' .. tostring(Config.Lifepack.reviveOnly) .. '^7')
     for _, st in ipairs({ 'ox_inventory', 'ox_target', 'ox_lib' }) do
         if GetResourceState(st) ~= 'started' then print('^1[xenon_medikit] CHYBA: resource ' .. st .. ' neběží (' .. GetResourceState(st) .. ')^7') end
