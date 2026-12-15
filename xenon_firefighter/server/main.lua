@@ -11,6 +11,30 @@ local function hasAccess(src)
     return false
 end
 
+
+-- ===== Discord log =====
+local WEBHOOK = GetConvar('xenon_ff_webhook', '')
+
+local function discordLog(kind, title, desc, src)
+    if WEBHOOK == '' or not Config.Log.events[kind] then return end
+    local who = 'systém'
+    if src and src > 0 then
+        local lic = 'n/a'
+        for _, id in ipairs(GetPlayerIdentifiers(src)) do
+            if id:sub(1, 8) == 'license:' then lic = id break end
+        end
+        who = ('%s (ID %d, %s)'):format(GetPlayerName(src) or '?', src, lic)
+    end
+    PerformHttpRequest(WEBHOOK, function() end, 'POST', json.encode({
+        username = Config.Log.botName,
+        embeds = {{
+            title = title, description = desc, color = Config.Log.color,
+            fields = {{ name = 'Hráč', value = who, inline = false }},
+            footer = { text = os.date('%d.%m.%Y %H:%M:%S') },
+        }},
+    }), { ['Content-Type'] = 'application/json' })
+end
+
 -- Stav čerpadla na serveru (klíč = netId vozidla)
 local trucks = {}
 
@@ -41,6 +65,7 @@ RegisterNetEvent('xenon_ff:set', function(netId, key, value, sub)
     local t = getTruck(netId)
     if key == 'pump' then
         t.pump = value and true or false
+        discordLog('pump', 'Čerpadlo', ('Čerpadlo **%s** (vozidlo netId %d)'):format(t.pump and 'zapnuto' or 'vypnuto', netId), source)
         t.rpm = t.pump and Config.WorkRpm or Config.IdleRpm
     elseif key == 'pressure' then
         t.pressure = math.max(0, math.min(Config.MaxPressure, tonumber(value) or t.pressure))
@@ -48,9 +73,11 @@ RegisterNetEvent('xenon_ff:set', function(netId, key, value, sub)
         t.valves[sub] = value and true or false
     elseif key == 'hydrantConnected' then
         t.hydrantConnected = value and true or false
+        discordLog('hydrant', 'Hydrant', ('Hydrant **%s** (vozidlo netId %d)'):format(t.hydrantConnected and 'připojen' or 'odpojen', netId), source)
         if not t.hydrantConnected then t.valves.hydrant = false; t.valves.fillTank = false end
     elseif key == 'foamRefill' then
         t.foam = math.min(Config.Foam, t.foam + Config.FoamRefill)
+        discordLog('foam', 'Pěna', ('Doplněn kanystr pěny, nyní %d l (netId %d)'):format(t.foam, netId), source)
     end
     push(netId)
 end)
@@ -120,6 +147,8 @@ RegisterNetEvent('xenon_ff:extinguished', function(count)
             end)
         end
     end
+    discordLog('reward', 'Uhašený požár', ('Uhašeno plamenů: **%d**\nHráč: **$%d** (%s)\nSpolečnost: **$%d**'):format(
+        count, paidPlayer and amount or 0, Config.Reward.account, socAmount), src)
     if paidPlayer then
         TriggerClientEvent('xenon_ff:notify', src, (Config.Lang.rewarded):format(amount))
     end
@@ -129,3 +158,10 @@ RegisterNetEvent('xenon_ff:extinguished', function(count)
 end)
 
 AddEventHandler('playerDropped', function() rate[source] = nil end)
+
+RegisterNetEvent('xenon_ff:hoseLog', function(action, size, length)
+    local src = source
+    if not hasAccess(src) then return end
+    discordLog('hose', 'Hadice', ('Hadice **%s**%s'):format(action == 'lay' and 'položena' or 'sbalena',
+        action == 'lay' and (' (%s, %s m)'):format(tostring(size), tostring(length)) or ''), src)
+end)

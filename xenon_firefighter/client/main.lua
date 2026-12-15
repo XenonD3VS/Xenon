@@ -134,6 +134,7 @@ local function layHose(veh, sizeId, length)
     StartRopeUnwinding(rope)
     hose = { veh = veh, rope = rope, length = length, size = sizeOf(sizeId) }
     notify(Config.Lang.hoseOn)
+    TriggerServerEvent('xenon_ff:hoseLog', 'lay', sizeId, length)
 end
 
 RegisterNUICallback('hoseConfirm', function(d, cb)
@@ -148,6 +149,7 @@ local function packHose()
     ClearPedTasks(ped)
     removeHose()
     notify(Config.Lang.hoseOff)
+    TriggerServerEvent('xenon_ff:hoseLog', 'pack')
 end
 
 -- ===== Stříkání =====

@@ -69,3 +69,11 @@ Config.Reward = {
 }
 Config.Lang.rewarded = 'Požár uhašen. Odměna: $%s'
 Config.Lang.rewardedSociety = 'Požár uhašen. Společnost získala $%s'
+
+-- Discord logování (URL webhooku se NEDÁVÁ sem – config.lua čte i klient!)
+-- Do server.cfg přidej:  set xenon_ff_webhook "https://discord.com/api/webhooks/..."
+Config.Log = {
+    botName = 'Hasiči',
+    color = 15105570,
+    events = { reward = true, pump = true, hydrant = true, foam = true, hose = true },
+}
