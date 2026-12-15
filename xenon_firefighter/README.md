@@ -13,3 +13,5 @@ Volitelně `add_ace group.admin xenon.firefighter.admin allow` pro `/spawnfire` 
 Vše se nastavuje v `config.lua`. Mimo Lua syntax jsem skript v samotné hře netestoval.
 
 **ESX:** v `config.lua` nastav `Config.Jobs` (názvy jobů) a `Config.MinGrade`. Přístup se kontroluje na serveru i při změně jobu.
+
+**Odměna:** `Config.Reward` – částka za každý uhašený plamen, účet (`money`/`bank`) a limit za minutu. Vyplácí server (ESX `addAccountMoney`).

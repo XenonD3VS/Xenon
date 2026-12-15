@@ -52,3 +52,12 @@ Config.Lang = {
     packing   = 'Odpojuji a skládám hadici...',
     hydrantNo = 'Žádný hydrant poblíž.',
 }
+
+-- Odměna za uhašený požár
+Config.Reward = {
+    enabled = true,
+    account = 'bank',        -- 'money' | 'bank'
+    perFire = 150,           -- $ za každý uhašený oheň (jednotlivý plamen)
+    maxFiresPerMinute = 12,  -- ochrana proti zneužití (server počítá na hráče)
+}
+Config.Lang.rewarded = 'Požár uhašen. Odměna: $%s'

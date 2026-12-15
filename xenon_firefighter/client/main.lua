@@ -194,7 +194,13 @@ CreateThread(function()
                     local ray = StartShapeTestRay(origin.x, origin.y, origin.z, dest.x, dest.y, dest.z, -1, ped, 0)
                     local _, hit, hc, _, ent = GetShapeTestResult(ray)
                     if hit == 1 then dest = hc end
-                    StopFireInRange(dest.x, dest.y, dest.z, Config.ExtinguishRadius * hose.size.rangeMul)
+                    local fr = Config.ExtinguishRadius * hose.size.rangeMul
+                    local before = GetNumberOfFiresInRange(dest.x, dest.y, dest.z, fr)
+                    StopFireInRange(dest.x, dest.y, dest.z, fr)
+                    if before > 0 then
+                        local after = GetNumberOfFiresInRange(dest.x, dest.y, dest.z, fr)
+                        if before > after then TriggerServerEvent('xenon_ff:extinguished', before - after) end
+                    end
                     if ent ~= 0 and IsEntityAVehicle(ent) then
                         StopEntityFire(ent)
                         if GetVehicleEngineHealth(ent) < 400.0 then SetVehicleEngineHealth(ent, 400.0) end

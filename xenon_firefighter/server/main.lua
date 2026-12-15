@@ -89,3 +89,27 @@ RegisterNetEvent('xenon_ff:checkAccess', function()
     local src = source
     TriggerClientEvent('xenon_ff:access', src, hasAccess(src))
 end)
+
+-- Odměna za uhašený požár
+local rate = {}
+RegisterNetEvent('xenon_ff:extinguished', function(count)
+    local src = source
+    if not Config.Reward.enabled or not hasAccess(src) then return end
+    count = math.floor(tonumber(count) or 0)
+    if count < 1 or count > 10 then return end
+    local now = os.time()
+    local r = rate[src]
+    if not r or now - r.t >= 60 then r = { t = now, n = 0 }; rate[src] = r end
+    count = math.min(count, Config.Reward.maxFiresPerMinute - r.n)
+    if count < 1 then return end
+    r.n = r.n + count
+    local amount = count * Config.Reward.perFire
+    if Config.UseESX then
+        local xPlayer = ESX.GetPlayerFromId(src)
+        if not xPlayer then return end
+        xPlayer.addAccountMoney(Config.Reward.account, amount, 'Odměna za uhašený požár')
+    end
+    TriggerClientEvent('xenon_ff:notify', src, (Config.Lang.rewarded):format(amount))
+end)
+
+AddEventHandler('playerDropped', function() rate[source] = nil end)
