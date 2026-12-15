@@ -48,9 +48,9 @@ local function fillOnce(box)
             local all = true
             for item, n in pairs(Config.DefaultContents) do
                 if not GetResourceKvpString(('xmk:filled:%s:%s'):format(box, item)) then
-                    local ok, res = pcall(function() return OX:AddItem(stashName(box), item, n) end)
+                    local ok, res, reason = pcall(function() return OX:AddItem(stashName(box), item, n) end)
                     if ok and res then SetResourceKvp(('xmk:filled:%s:%s'):format(box, item), '1')
-                    else all = false; dbg('plnění', box, item, 'pokus', attempt, ok and res or 'chyba') end
+                    else all = false; dbg('plnění', box, item, 'pokus', attempt, tostring(res), tostring(reason)) end
                 end
             end
             if all then SetResourceKvp('xmk:filled:' .. box, '1'); break end
@@ -238,6 +238,7 @@ end)
 CreateThread(function()
     Wait(3000)
     print('^2[xenon_medikit] verze 2.1.0 spuštěna^7')
+    print('^2[xenon_medikit] verze ' .. Config.VERSION .. ' spuštěna | krvácení: ' .. tostring(Config.Bleed.active) .. ' | oživování lifepackem: ' .. tostring(Config.Lifepack.reviveOnly) .. '^7')
     for _, st in ipairs({ 'ox_inventory', 'ox_target', 'ox_lib' }) do
         if GetResourceState(st) ~= 'started' then print('^1[xenon_medikit] CHYBA: resource ' .. st .. ' neběží (' .. GetResourceState(st) .. ')^7') end
     end
@@ -250,3 +251,22 @@ CreateThread(function()
         end
     end
 end)
+
+-- Admin: /xmk_refill doplní do medikitu, který držíš, výchozí obsah (ACE xenon.medikit.admin)
+RegisterCommand('xmk_refill', function(src)
+    if src == 0 or not IsPlayerAceAllowed(src, 'xenon.medikit.admin') then return end
+    local box = held[src]
+    if not box then return notify(src, 'Nedržíš medikit.') end
+    ensureStash(box)
+    TriggerClientEvent('xmk:openStash', src, stashName(box))
+    SetTimeout(1500, function()
+        for item, n in pairs(Config.DefaultContents) do
+            local have = OX:GetItemCount(stashName(box), item) or 0
+            if have < n then
+                local ok, res, reason = pcall(function() return OX:AddItem(stashName(box), item, n - have) end)
+                dbg('refill', item, n - have, ok, tostring(res), tostring(reason))
+            end
+        end
+        notify(src, 'Medikit doplněn.')
+    end)
+end, false)

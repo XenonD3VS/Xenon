@@ -24,7 +24,7 @@ local function helpText(m) BeginTextCommandDisplayHelp('STRING'); AddTextCompone
 local function loadAnim(d) RequestAnimDict(d); while not HasAnimDictLoaded(d) do Wait(0) end end
 local function loadModel(m) local h = joaat(m); RequestModel(h); while not HasModelLoaded(h) do Wait(0) end return h end
 
-print('[xenon_medikit] klient v2.1.0')
+print('[xenon_medikit] klient v' .. Config.VERSION)
 CreateThread(function()
     while not NetworkIsPlayerActive(PlayerId()) do Wait(500) end
     Wait(3000); TriggerServerEvent('xmk:ready')
@@ -194,7 +194,7 @@ end)
 
 -- ===== Krvácení =====
 CreateThread(function()
-    if not Config.Bleed.enabled then return end
+    if not Config.Bleed.active then return end
     local last, nextTick = GetEntityHealth(PlayerPedId()), 0
     while true do
         Wait(250)

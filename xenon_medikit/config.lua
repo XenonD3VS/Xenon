@@ -39,7 +39,7 @@ Config.TreatOthersDistance = 2.0
 
 -- Krvácení
 Config.Bleed = {
-    enabled = false,   -- krvácení vypnuto
+    active = false,    -- krvácení (false = vypnuto)
     damageThreshold = 18,
     tick = 5000,
     damagePerTick = 2,
