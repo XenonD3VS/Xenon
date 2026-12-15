@@ -103,13 +103,29 @@ RegisterNetEvent('xenon_ff:extinguished', function(count)
     count = math.min(count, Config.Reward.maxFiresPerMinute - r.n)
     if count < 1 then return end
     r.n = r.n + count
+    local soc = Config.Reward.society
     local amount = count * Config.Reward.perFire
+    local socAmount = (soc and soc.enabled) and count * soc.amountPerFire or 0
+    local paidPlayer = true
     if Config.UseESX then
         local xPlayer = ESX.GetPlayerFromId(src)
         if not xPlayer then return end
-        xPlayer.addAccountMoney(Config.Reward.account, amount, 'Odměna za uhašený požár')
+        if socAmount > 0 and soc.playerShare == false then paidPlayer = false end
+        if paidPlayer then
+            xPlayer.addAccountMoney(Config.Reward.account, amount, 'Odměna za uhašený požár')
+        end
+        if socAmount > 0 then
+            TriggerEvent('esx_addonaccount:getSharedAccount', soc.account, function(account)
+                if account then account.addMoney(socAmount) end
+            end)
+        end
     end
-    TriggerClientEvent('xenon_ff:notify', src, (Config.Lang.rewarded):format(amount))
+    if paidPlayer then
+        TriggerClientEvent('xenon_ff:notify', src, (Config.Lang.rewarded):format(amount))
+    end
+    if socAmount > 0 then
+        TriggerClientEvent('xenon_ff:notify', src, (Config.Lang.rewardedSociety):format(socAmount))
+    end
 end)
 
 AddEventHandler('playerDropped', function() rate[source] = nil end)

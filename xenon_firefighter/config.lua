@@ -59,5 +59,13 @@ Config.Reward = {
     account = 'bank',        -- 'money' | 'bank'
     perFire = 150,           -- $ za každý uhašený oheň (jednotlivý plamen)
     maxFiresPerMinute = 12,  -- ochrana proti zneužití (server počítá na hráče)
+    -- Odměna pro společnost (vyžaduje esx_addonaccount a society účet)
+    society = {
+        enabled = true,
+        account = 'society_fire', -- název účtu společnosti v esx_addonaccount
+        amountPerFire = 100,      -- $ za plamen navíc do pokladny společnosti
+        playerShare = true,       -- true = hráč dostane i svou odměnu (perFire), false = jen společnost
+    },
 }
 Config.Lang.rewarded = 'Požár uhašen. Odměna: $%s'
+Config.Lang.rewardedSociety = 'Požár uhašen. Společnost získala $%s'

@@ -15,3 +15,5 @@ Vše se nastavuje v `config.lua`. Mimo Lua syntax jsem skript v samotné hře ne
 **ESX:** v `config.lua` nastav `Config.Jobs` (názvy jobů) a `Config.MinGrade`. Přístup se kontroluje na serveru i při změně jobu.
 
 **Odměna:** `Config.Reward` – částka za každý uhašený plamen, účet (`money`/`bank`) a limit za minutu. Vyplácí server (ESX `addAccountMoney`).
+
+**Společnost:** `Config.Reward.society` – částka za plamen do pokladny společnosti (`esx_addonaccount`, účet např. `society_fire`). `playerShare=false` = peníze jdou jen společnosti. Účet `society_fire` musí existovat v `addon_account` (nastav název podle svého serveru).
