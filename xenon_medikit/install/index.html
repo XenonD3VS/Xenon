@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><title>xenon_medikit – instalace</title><style>
+*{box-sizing:border-box;margin:0;font-family:Segoe UI,Arial,sans-serif}
+body{background:#0b0b0e;color:#e8e8e8;padding:30px;max-width:900px;margin:auto}
+h1{font-size:22px;margin-bottom:4px}.sub{color:#888;margin-bottom:24px}
+.card{background:#111116;border:1px solid #1f1f26;border-radius:8px;padding:16px;margin-bottom:16px}
+h2{font-size:14px;color:#e0a82e;margin-bottom:10px;text-transform:uppercase;letter-spacing:1px}
+pre{background:#08080a;border:1px solid #1b1b20;border-radius:6px;padding:12px;overflow:auto;font-size:12px;line-height:1.5;color:#cfd}
+button{background:#1a1608;color:#e0a82e;border:1px solid #e0a82e;border-radius:4px;padding:6px 12px;cursor:pointer;margin-bottom:8px}
+button:hover{background:#2a220c}ol{padding-left:20px;line-height:1.8}code{background:#1b1b20;padding:1px 5px;border-radius:3px}
+</style></head><body>
+<h1>xenon_medikit – instalace</h1><div class="sub">ox_inventory + ox_target + ox_lib</div>
+<div class="card"><h2>Postup</h2><ol>
+<li>Složku <code>xenon_medikit</code> dej do <code>resources/</code> a do <code>server.cfg</code> přidej <code>ensure xenon_medikit</code> (po ox_lib, ox_inventory, ox_target).</li>
+<li>Zkopíruj níže uvedené itemy do <code>ox_inventory/data/items.lua</code>.</li>
+<li>(Volitelně) ikonky <code>medikit.png</code>, <code>bandage.png</code>, <code>lifepack.png</code> dej do <code>ox_inventory/web/images/</code> (viz složka <code>install/images</code>).</li>
+<li>Restartuj <code>ox_inventory</code> a <code>xenon_medikit</code>. Itemy si dej příkazem <code>/giveitem [id] medikit 1</code>.</li></ol></div>
+<div class="card"><h2>items.lua</h2><button onclick="c('code')">Kopírovat</button><pre id="code"></pre></div>
+<div class="card"><h2>Příkazy pro test (ox_inventory)</h2><button onclick="c('cmd')">Kopírovat</button>
+<pre id="cmd">/giveitem [id] medikit 1
+/giveitem [id] bandage 10
+/giveitem [id] lifepack 3</pre></div>
+<script>
+fetch('items.lua').then(r=>r.text()).then(t=>document.getElementById('code').textContent=t).catch(()=>document.getElementById('code').textContent='Otevři soubor install/items.lua');
+function c(id){navigator.clipboard.writeText(document.getElementById(id).textContent)}
+</script></body></html>

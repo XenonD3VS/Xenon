@@ -1,71 +1,57 @@
-local ESX = exports['es_extended']:getSharedObject()
+local OX = exports.ox_inventory
 local I = Config.Items
+local held, boxes, pending, registered = {}, {}, {}, {}
 
--- ===== Inventář most =====
-local Inv = {}
-function Inv.count(src, name)
-    if Config.Inventory == 'ox' then return exports.ox_inventory:GetItemCount(src, name) or 0 end
-    local x = ESX.GetPlayerFromId(src); local it = x and x.getInventoryItem(name)
-    return it and it.count or 0
-end
-function Inv.canCarry(src, name, n)
-    if Config.Inventory == 'ox' then return exports.ox_inventory:CanCarryItem(src, name, n) end
-    local x = ESX.GetPlayerFromId(src); return x and x.canCarryItem(name, n)
-end
-function Inv.add(src, name, n)
-    if Config.Inventory == 'ox' then return exports.ox_inventory:AddItem(src, name, n) end
-    local x = ESX.GetPlayerFromId(src); if x then x.addInventoryItem(name, n) return true end
-end
-function Inv.remove(src, name, n)
-    if Config.Inventory == 'ox' then return exports.ox_inventory:RemoveItem(src, name, n) end
-    local x = ESX.GetPlayerFromId(src); if x then x.removeInventoryItem(name, n) return true end
+local function notify(src, m) TriggerClientEvent('ox_lib:notify', src, { description = m, type = 'inform' }) end
+local function newId() return ('%x%x'):format(os.time(), math.random(0x10000, 0xFFFFF)) end
+local function stashName(box) return 'xmk_' .. box end
+
+local function ensureStash(box)
+    if registered[box] then return end
+    OX:RegisterStash(stashName(box), 'Medikit', Config.Slots, Config.MaxWeight, false)
+    registered[box] = true
 end
 
-local function notify(src, m) TriggerClientEvent('esx:showNotification', src, m) end
-local function ident(src) local x = ESX.GetPlayerFromId(src); return x and x.identifier end
-
--- ===== Úložiště: nošený medikit (per hráč) a položené medikity =====
-local carried, boxes, nextId = {}, {}, 1
-local function emptyContents() return { [I.bandage] = 0, [I.lifepack] = 0 } end
-
-local function loadCarried(id)
-    if not carried[id] then
-        local raw = GetResourceKvpString('xmk:c:' .. id)
-        carried[id] = raw and json.decode(raw) or { holding = false, contents = emptyContents() }
+-- Do medikitu jen bandage a lifepack
+OX:registerHook('swapItems', function(p)
+    if p.toType == 'stash' and type(p.toInventory) == 'string' and p.toInventory:find('^xmk_') then
+        local name = p.fromSlot and p.fromSlot.name
+        if name ~= I.bandage and name ~= I.lifepack then
+            notify(p.source, Config.Lang.onlyMedical)
+            return false
+        end
     end
-    return carried[id]
-end
-local function saveCarried(id) SetResourceKvp('xmk:c:' .. id, json.encode(carried[id])) end
+    return true
+end, { inventoryFilter = { '^xmk_' } })
 
+-- Najdi slot medikitu v inventáři hráče podle ID
+local function findSlot(src, box)
+    for _, s in pairs(OX:Search(src, 'slots', I.medikit) or {}) do
+        if s.metadata and s.metadata.box == box then return s.slot end
+    end
+end
+
+-- ===== Položené medikity (persist) =====
 local function saveBoxes()
     local out = {}
-    for id, b in pairs(boxes) do out[#out + 1] = { id = id, x = b.x, y = b.y, z = b.z, h = b.h, contents = b.contents } end
-    SetResourceKvp('xmk:boxes', json.encode({ next = nextId, list = out }))
+    for _, b in pairs(boxes) do out[#out + 1] = { box = b.box, x = b.x, y = b.y, z = b.z, h = b.h } end
+    SetResourceKvp('xmk:boxes', json.encode(out))
 end
-
 local function publicBoxes()
     local out = {}
-    for id, b in pairs(boxes) do out[#out + 1] = { id = id, x = b.x, y = b.y, z = b.z } end
+    for _, b in pairs(boxes) do out[#out + 1] = { id = b.box, x = b.x, y = b.y, z = b.z } end
     return out
 end
-local function broadcastBoxes() TriggerClientEvent('xmk:boxes', -1, publicBoxes()) end
-
+local function broadcast() TriggerClientEvent('xmk:boxes', -1, publicBoxes()) end
 local function spawnObj(b)
     local e = CreateObjectNoOffset(joaat(Config.Prop), b.x, b.y, b.z, true, true, false)
-    SetEntityHeading(e, b.h); FreezeEntityPosition(e, true)
-    b.entity = e
+    SetEntityHeading(e, b.h); FreezeEntityPosition(e, true); b.entity = e
 end
 
 CreateThread(function()
     local raw = GetResourceKvpString('xmk:boxes')
-    if raw then
-        local d = json.decode(raw); nextId = d.next or 1
-        for _, b in ipairs(d.list or {}) do
-            boxes[b.id] = { x = b.x, y = b.y, z = b.z, h = b.h, contents = b.contents }
-            spawnObj(boxes[b.id])
-        end
-    end
-    broadcastBoxes()
+    for _, b in ipairs(raw and json.decode(raw) or {}) do boxes[b.box] = b; spawnObj(b); ensureStash(b.box) end
+    broadcast()
 end)
 
 AddEventHandler('onResourceStop', function(r)
@@ -73,129 +59,81 @@ AddEventHandler('onResourceStop', function(r)
     for _, b in pairs(boxes) do if b.entity and DoesEntityExist(b.entity) then DeleteEntity(b.entity) end end
 end)
 
-RegisterNetEvent('xmk:ready', function()
-    local src = source
-    TriggerClientEvent('xmk:boxes', src, publicBoxes())
-    local id = ident(src)
-    if id then TriggerClientEvent('xmk:hold', src, loadCarried(id).holding) end
-end)
-
-local function near(src, b, dist)
-    local p = GetEntityCoords(GetPlayerPed(src))
-    return #(p - vec3(b.x, b.y, b.z)) <= (dist or Config.InteractDistance) + 1.5
-end
+RegisterNetEvent('xmk:ready', function() TriggerClientEvent('xmk:boxes', source, publicBoxes()) end)
 
 -- ===== Medikit v ruce =====
-local function holdItem(src)
-    local id = ident(src); if not id then return end
-    local c = loadCarried(id)
-    if c.holding then return notify(src, Config.Lang.holding) end
-    if Inv.count(src, I.medikit) < 1 then return end
-    Inv.remove(src, I.medikit, 1)
-    c.holding = true; saveCarried(id)
+local function toggleHold(src, slot)
+    if held[src] then
+        held[src] = nil; return TriggerClientEvent('xmk:hold', src, false)
+    end
+    local item = OX:GetSlot(src, slot)
+    if not item then return end
+    local md = item.metadata or {}
+    if not md.box then
+        md.box = newId(); md.description = 'Medikit ' .. md.box
+        OX:SetMetadata(src, slot, md)
+    end
+    ensureStash(md.box)
+    held[src] = md.box
     TriggerClientEvent('xmk:hold', src, true)
 end
 
 RegisterNetEvent('xmk:stow', function()
-    local src = source; local id = ident(src); if not id then return end
-    local c = loadCarried(id); if not c.holding then return end
-    if not Inv.canCarry(src, I.medikit, 1) then return notify(src, Config.Lang.noRoom) end
-    Inv.add(src, I.medikit, 1)
-    c.holding = false; saveCarried(id)
-    TriggerClientEvent('xmk:hold', src, false)
+    local src = source
+    if held[src] then held[src] = nil; TriggerClientEvent('xmk:hold', src, false) end
+end)
+
+local function near(src, b)
+    return #(GetEntityCoords(GetPlayerPed(src)) - vec3(b.x, b.y, b.z)) <= Config.InteractDistance + 1.5
+end
+
+RegisterNetEvent('xmk:open', function(ref)
+    local src = source
+    local box
+    if ref == 'held' then
+        box = held[src]
+        if box and not findSlot(src, box) then held[src] = nil; TriggerClientEvent('xmk:hold', src, false); box = nil end
+    else
+        local b = boxes[ref]
+        if b and near(src, b) then box = b.box end
+    end
+    if not box then return notify(src, Config.Lang.notHeld) end
+    ensureStash(box)
+    TriggerClientEvent('xmk:openStash', src, stashName(box))
 end)
 
 RegisterNetEvent('xmk:place', function(x, y, z, h)
-    local src = source; local id = ident(src); if not id then return end
-    local c = loadCarried(id); if not c.holding then return end
-    local p = GetEntityCoords(GetPlayerPed(src))
-    if #(p - vec3(x, y, z)) > Config.MaxPlaceDistance + 3.0 then return end
-    local bid = nextId; nextId = nextId + 1
-    boxes[bid] = { x = x, y = y, z = z, h = h, contents = c.contents }
-    spawnObj(boxes[bid])
-    c.holding = false; c.contents = emptyContents(); saveCarried(id)
-    saveBoxes(); broadcastBoxes()
+    local src = source; local box = held[src]; if not box then return end
+    local slot = findSlot(src, box); if not slot then return end
+    if #(GetEntityCoords(GetPlayerPed(src)) - vec3(x, y, z)) > Config.MaxPlaceDistance + 3.0 then return end
+    if not OX:RemoveItem(src, I.medikit, 1, nil, slot) then return end
+    held[src] = nil
+    boxes[box] = { box = box, x = x, y = y, z = z, h = h }
+    spawnObj(boxes[box]); saveBoxes(); broadcast()
     TriggerClientEvent('xmk:hold', src, false)
 end)
 
-RegisterNetEvent('xmk:pickup', function(bid)
-    local src = source; local id = ident(src); if not id then return end
-    local c = loadCarried(id); local b = boxes[bid]
-    if c.holding or not b or not near(src, b) then return end
-    c.holding = true; c.contents = b.contents; saveCarried(id)
-    if b.entity and DoesEntityExist(b.entity) then DeleteEntity(b.entity) end
-    boxes[bid] = nil
-    saveBoxes(); broadcastBoxes()
-    TriggerClientEvent('xmk:hold', src, true)
-end)
-
--- ===== Otevření / přesun itemů =====
-local function resolve(src, srcRef)
-    local id = ident(src); if not id then return end
-    if srcRef == 'held' then
-        local c = loadCarried(id)
-        if not c.holding then return end
-        return c.contents, function() saveCarried(id) end
-    end
-    local b = boxes[tonumber(srcRef)]
+RegisterNetEvent('xmk:pickup', function(id)
+    local src = source; local b = boxes[id]
     if not b or not near(src, b) then return end
-    return b.contents, saveBoxes
-end
-
-local function push(src, srcRef, contents)
-    TriggerClientEvent('xmk:contents', src, srcRef, contents, {
-        [I.bandage] = Inv.count(src, I.bandage), [I.lifepack] = Inv.count(src, I.lifepack),
-    }, Config.Capacity)
-end
-
-RegisterNetEvent('xmk:open', function(srcRef)
-    local src = source; local contents = resolve(src, srcRef)
-    if contents then push(src, srcRef, contents)
-    else
-        TriggerClientEvent('xmk:closeUI', src)
-        notify(src, 'Medikit se nepodařilo otevřít (nejsi poblíž, nebo ho nedržíš).')
-    end
-end)
-
-local function valid(item) return item == I.bandage or item == I.lifepack end
-local function clampN(n) n = math.floor(tonumber(n) or 0); return (n >= 1 and n <= 100) and n or nil end
-
-RegisterNetEvent('xmk:take', function(srcRef, item, n)
-    local src = source; n = clampN(n)
-    local contents, save = resolve(src, srcRef)
-    if not contents or not n or not valid(item) then return end
-    n = math.min(n, contents[item] or 0)
-    if n < 1 then return notify(src, Config.Lang.empty) end
-    if not Inv.canCarry(src, item, n) then return notify(src, Config.Lang.noRoom) end
-    contents[item] = contents[item] - n; save()
-    Inv.add(src, item, n)
-    push(src, srcRef, contents)
-end)
-
-RegisterNetEvent('xmk:put', function(srcRef, item, n)
-    local src = source; n = clampN(n)
-    local contents, save = resolve(src, srcRef)
-    if not contents or not n or not valid(item) then return end
-    n = math.min(n, Inv.count(src, item), Config.Capacity[item] - (contents[item] or 0))
-    if n < 1 then return notify(src, Inv.count(src, item) < 1 and Config.Lang.noItem or Config.Lang.full) end
-    if not Inv.remove(src, item, n) then return end
-    contents[item] = (contents[item] or 0) + n; save()
-    push(src, srcRef, contents)
+    if not OX:CanCarryItem(src, I.medikit, 1) then return notify(src, Config.Lang.noRoom) end
+    OX:AddItem(src, I.medikit, 1, { box = b.box, description = 'Medikit ' .. b.box })
+    if b.entity and DoesEntityExist(b.entity) then DeleteEntity(b.entity) end
+    boxes[id] = nil; saveBoxes(); broadcast()
 end)
 
 -- ===== Použití bandage / lifepack =====
-local pending = {}
+local function valid(item) return item == I.bandage or item == I.lifepack end
 local function cfgOf(item) return item == I.lifepack and Config.Lifepack or Config.Bandage end
 
 RegisterNetEvent('xmk:requestUse', function(item, target)
     local src = source
     if not valid(item) or pending[src] then return end
-    if Inv.count(src, item) < 1 then return notify(src, Config.Lang.noItem) end
+    if (OX:GetItemCount(src, item) or 0) < 1 then return notify(src, Config.Lang.noItem) end
     target = tonumber(target)
     if target and target ~= src then
         if not GetPlayerName(target) then return end
-        local d = #(GetEntityCoords(GetPlayerPed(src)) - GetEntityCoords(GetPlayerPed(target)))
-        if d > Config.TreatOthersDistance + 2.0 then return end
+        if #(GetEntityCoords(GetPlayerPed(src)) - GetEntityCoords(GetPlayerPed(target))) > Config.TreatOthersDistance + 2.0 then return end
     else target = src end
     pending[src] = { item = item, target = target, t = GetGameTimer() }
     TriggerClientEvent('xmk:startUse', src, item, target ~= src, cfgOf(item).time)
@@ -206,20 +144,20 @@ RegisterNetEvent('xmk:finishUse', function()
     if not p then return end
     local cfg = cfgOf(p.item)
     if GetGameTimer() - p.t < cfg.time * 0.9 then return end
-    if not Inv.remove(src, p.item, 1) then return end
+    if not OX:RemoveItem(src, p.item, 1) then return end
     TriggerClientEvent('xmk:effect', p.target, p.item, cfg.heal, cfg.stopBleed)
 end)
 
 RegisterNetEvent('xmk:cancelUse', function() pending[source] = nil end)
-AddEventHandler('playerDropped', function() pending[source] = nil end)
+AddEventHandler('playerDropped', function() pending[source] = nil; held[source] = nil end)
 
--- ===== Registrace itemů =====
-if Config.Inventory == 'esx' then
-    ESX.RegisterUsableItem(I.medikit, function(src) holdItem(src) end)
-    ESX.RegisterUsableItem(I.bandage, function(src) TriggerClientEvent('xmk:useItem', src, I.bandage) end)
-    ESX.RegisterUsableItem(I.lifepack, function(src) TriggerClientEvent('xmk:useItem', src, I.lifepack) end)
-end
--- ox_inventory: v items.lua nastav  server = { export = 'xenon_medikit.medikit' } atd. (viz README)
-exports('medikit',  function(event, item, inv) if event == 'usingItem' then holdItem(inv.id) return false end end)
-exports('bandage',  function(event, item, inv) if event == 'usingItem' then TriggerClientEvent('xmk:useItem', inv.id, I.bandage) return false end end)
-exports('lifepack', function(event, item, inv) if event == 'usingItem' then TriggerClientEvent('xmk:useItem', inv.id, I.lifepack) return false end end)
+-- ===== Exporty pro ox_inventory items.lua =====
+exports('medikit', function(event, item, inventory, slot)
+    if event == 'usingItem' then toggleHold(inventory.id, slot) return false end
+end)
+exports('bandage', function(event, item, inventory)
+    if event == 'usingItem' then TriggerClientEvent('xmk:useItem', inventory.id, I.bandage) return false end
+end)
+exports('lifepack', function(event, item, inventory)
+    if event == 'usingItem' then TriggerClientEvent('xmk:useItem', inventory.id, I.lifepack) return false end
+end)

@@ -1,33 +1,31 @@
 Config = {}
 
-Config.Inventory = 'esx'          -- 'esx' (standardní ESX inventář) | 'ox' (ox_inventory)
-
--- Názvy itemů v inventáři
+-- Názvy itemů (musí odpovídat items.lua v ox_inventory – viz složka install/)
 Config.Items = { medikit = 'medikit', bandage = 'bandage', lifepack = 'lifepack' }
 
--- Kapacita medikitu (kolik čeho se vejde dovnitř)
-Config.Capacity = { bandage = 20, lifepack = 4 }
+-- Stash uvnitř medikitu (jde do něj dát jen bandage a lifepack)
+Config.Slots = 10
+Config.MaxWeight = 5000           -- gramy
 
--- Propy a pozice v ruce (uprav podle svého vkusu)
+-- Prop a pozice v ruce
 Config.Prop = 'xm_prop_x17_bag_med_01a'
 Config.Hand = { bone = 57005, pos = vec3(0.38, 0.03, -0.04), rot = vec3(-10.0, 280.0, 90.0) }
 
-Config.InteractDistance = 2.0     -- otevření / zvednutí položeného medikitu
+Config.InteractDistance = 2.0
 Config.MaxPlaceDistance = 3.0
 
--- Bandage
-Config.Bandage = { time = 6000, heal = 20, stopBleed = true }
--- Lifepack (velká lékárnička)
-Config.Lifepack = { time = 14000, heal = 100, stopBleed = true, minHealthToUse = 0 }
-Config.TreatOthersDistance = 2.0  -- dosah pro ošetření jiného hráče (použij item vedle něj)
+-- Bandage / Lifepack
+Config.Bandage  = { time = 6000,  heal = 20,  stopBleed = true }
+Config.Lifepack = { time = 14000, heal = 100, stopBleed = true }
+Config.TreatOthersDistance = 2.0
 
 -- Krvácení
 Config.Bleed = {
     enabled = true,
-    damageThreshold = 18,   -- jednorázový úbytek HP, od kterého začne krvácet
-    tick = 5000,            -- ms
+    damageThreshold = 18,
+    tick = 5000,
     damagePerTick = 2,
-    minHealth = 110,        -- krvácení nezabije (zůstane na min HP)
+    minHealth = 110,
 }
 
 Config.Anim = {
@@ -35,22 +33,22 @@ Config.Anim = {
     other = { 'amb@medic@standing@tendtodead@idle_a', 'idle_a' },
 }
 
--- Ovládání jde přebindovat v nastavení FiveM (Klávesové zkratky → FiveM → Medikit). Níže jen klávesy v režimu pokládání.
-Config.Keys = { open = 38, place = 47, stow = 177, confirm = 38, cancel = 177, rotL = 44, rotR = 38 } -- E, G, BACKSPACE, Q
+-- klávesy v režimu pokládání (hlavní ovládání jde přebindovat v nastavení FiveM)
+Config.Keys = { confirm = 38, cancel = 177, rotate = 44 } -- E, BACKSPACE, Q
 
 Config.Lang = {
-    holdHelp   = '~INPUT_PICKUP~ Otevřít medikit\n~INPUT_DETONATE~ Položit\n~INPUT_FRONTEND_RRIGHT~ Schovat do inventáře',
-    boxHelp    = '~INPUT_PICKUP~ Otevřít medikit\n~INPUT_DETONATE~ Zvednout',
+    holdHelp   = '~INPUT_PICKUP~ Otevřít medikit\n~INPUT_DETONATE~ Položit\n~INPUT_FRONTEND_RRIGHT~ Schovat',
     placeHelp  = '~INPUT_PICKUP~ Položit zde   ~INPUT_FRONTEND_RRIGHT~ Zrušit\n~INPUT_COVER~ Otočit',
+    targetOpen = 'Otevřít medikit',
+    targetPick = 'Zvednout medikit',
     noRoom     = 'Nemáš místo v inventáři.',
-    full       = 'Medikit je plný.',
-    empty      = 'Tohle v medikitu není.',
     noItem     = 'Tohle nemáš.',
-    holding    = 'Už držíš medikit.',
+    notHeld    = 'Medikit nedržíš (nebo nejsi poblíž).',
     useBandage = 'Ovazuješ ránu...',
     useLife    = 'Používáš lifepack...',
     treated    = 'Byl jsi ošetřen.',
     bleedStart = 'Krvácíš! Použij obvaz.',
     bleedStop  = 'Krvácení zastaveno.',
     cancelled  = 'Přerušeno.',
+    onlyMedical = 'Do medikitu patří jen bandage a lifepack.',
 }

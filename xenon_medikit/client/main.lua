@@ -1,15 +1,33 @@
-local ESX = exports['es_extended']:getSharedObject()
-local holding, prop, boxes = false, nil, {}
-local uiOpen, busy, placing = false, false, false
+local holding, prop, boxes, zones = false, nil, {}, {}
+local busy, placing = false, false
 local bleeding = false
 
-local function notify(m) ESX.ShowNotification(m) end
+local function notify(m) TriggerEvent('ox_lib:notify', { description = m, type = 'inform' }) end
 local function helpText(m) BeginTextCommandDisplayHelp('STRING'); AddTextComponentSubstringPlayerName(m); EndTextCommandDisplayHelp(0, false, false, -1) end
 local function loadAnim(d) RequestAnimDict(d); while not HasAnimDictLoaded(d) do Wait(0) end end
 local function loadModel(m) local h = joaat(m); RequestModel(h); while not HasModelLoaded(h) do Wait(0) end return h end
 
-CreateThread(function() while not ESX.IsPlayerLoaded() do Wait(500) end TriggerServerEvent('xmk:ready') end)
-RegisterNetEvent('xmk:boxes', function(list) boxes = list end)
+CreateThread(function()
+    while not NetworkIsPlayerActive(PlayerId()) do Wait(500) end
+    Wait(3000); TriggerServerEvent('xmk:ready')
+end)
+
+-- ===== ox_target zóny na položených medikitech =====
+RegisterNetEvent('xmk:boxes', function(list)
+    for _, z in ipairs(zones) do exports.ox_target:removeZone(z) end
+    zones, boxes = {}, list
+    for _, b in ipairs(list) do
+        zones[#zones + 1] = exports.ox_target:addSphereZone({
+            coords = vec3(b.x, b.y, b.z + 0.2), radius = 0.9,
+            options = {
+                { name = 'xmk_open_' .. b.id, icon = 'fa-solid fa-suitcase-medical', label = Config.Lang.targetOpen,
+                  distance = Config.InteractDistance, onSelect = function() TriggerServerEvent('xmk:open', b.id) end },
+                { name = 'xmk_pick_' .. b.id, icon = 'fa-solid fa-hand', label = Config.Lang.targetPick,
+                  distance = Config.InteractDistance, onSelect = function() TriggerServerEvent('xmk:pickup', b.id) end },
+            },
+        })
+    end
+end)
 
 -- ===== Prop v ruce =====
 local function removeProp() if prop then DeleteEntity(prop); prop = nil end end
@@ -22,26 +40,10 @@ local function attachProp()
     AttachEntityToEntity(prop, ped, GetPedBoneIndex(ped, Config.Hand.bone), p.x, p.y, p.z, r.x, r.y, r.z, true, true, false, true, 1, true)
     SetModelAsNoLongerNeeded(h)
 end
+RegisterNetEvent('xmk:hold', function(state) holding = state; if state then attachProp() else removeProp() end end)
 
-RegisterNetEvent('xmk:hold', function(state)
-    holding = state
-    if state then attachProp() else removeProp() end
-end)
-
--- ===== NUI =====
-local function openUI(ref)
-    uiOpen = true; SetNuiFocus(true, true)
-    TriggerServerEvent('xmk:open', ref)
-end
-local function closeUI() uiOpen = false; SetNuiFocus(false, false); SendNUIMessage({ action = 'close' }) end
-
-RegisterNetEvent('xmk:contents', function(ref, contents, inv, cap)
-    SendNUIMessage({ action = uiOpen and 'update' or 'open', ref = ref, contents = contents, inv = inv, cap = cap })
-end)
-RegisterNetEvent('xmk:closeUI', function() closeUI() end)
-RegisterNUICallback('close', function(_, cb) closeUI(); cb(1) end)
-RegisterNUICallback('take', function(d, cb) TriggerServerEvent('xmk:take', d.ref, d.item, d.n); cb(1) end)
-RegisterNUICallback('put',  function(d, cb) TriggerServerEvent('xmk:put',  d.ref, d.item, d.n); cb(1) end)
+-- otevři ox_inventory stash
+RegisterNetEvent('xmk:openStash', function(name) exports.ox_inventory:openInventory('stash', name) end)
 
 -- ===== Pokládání =====
 local function groundAt(c)
@@ -55,8 +57,7 @@ local function placeMode()
     local ped = PlayerPedId()
     local ghost = CreateObject(h, 0.0, 0.0, 0.0, false, false, false)
     SetEntityAlpha(ghost, 150, false); SetEntityCollision(ghost, false, false)
-    local heading = GetEntityHeading(ped)
-    local result
+    local heading, result = GetEntityHeading(ped), nil
     while placing do
         Wait(0)
         local c = GetOffsetFromEntityInWorldCoords(ped, 0.0, 1.0, 0.0)
@@ -64,8 +65,8 @@ local function placeMode()
         SetEntityCoordsNoOffset(ghost, c.x, c.y, z, false, false, false)
         SetEntityHeading(ghost, heading)
         helpText(Config.Lang.placeHelp)
-        if IsControlPressed(0, Config.Keys.rotL) or IsDisabledControlPressed(0, Config.Keys.rotL) then heading = heading + 1.5 end
-        if IsControlJustPressed(0, Config.Keys.confirm) or IsDisabledControlJustPressed(0, Config.Keys.confirm) then result = { c.x, c.y, z, heading }; break end
+        if IsControlPressed(0, Config.Keys.rotate) or IsDisabledControlPressed(0, Config.Keys.rotate) then heading = heading + 1.5 end
+        if IsControlJustPressed(0, Config.Keys.confirm) or IsDisabledControlJustPressed(0, Config.Keys.confirm) then result = { c.x, c.y, z, heading } break end
         if IsControlJustPressed(0, Config.Keys.cancel) or IsDisabledControlJustPressed(0, Config.Keys.cancel) then break end
     end
     DeleteEntity(ghost); SetModelAsNoLongerNeeded(h); placing = false
@@ -77,53 +78,26 @@ local function placeMode()
     end
 end
 
-local function nearestBox()
-    local me, best, bd = GetEntityCoords(PlayerPedId()), nil, Config.InteractDistance
-    for _, b in ipairs(boxes) do
-        local d = #(me - vec3(b.x, b.y, b.z))
-        if d < bd then best, bd = b, d end
-    end
-    return best
-end
+-- Ovládání přes RegisterKeyMapping (přebindovatelné v nastavení FiveM)
+RegisterCommand('xmk_open',  function() if holding and not placing and not busy then TriggerServerEvent('xmk:open', 'held') end end, false)
+RegisterCommand('xmk_place', function() if holding and not placing and not busy then placeMode() end end, false)
+RegisterCommand('xmk_stow',  function() if holding and not placing and not busy then TriggerServerEvent('xmk:stow') end end, false)
+RegisterKeyMapping('xmk_open',  'Medikit: otevřít (v ruce)', 'keyboard', 'E')
+RegisterKeyMapping('xmk_place', 'Medikit: položit',          'keyboard', 'G')
+RegisterKeyMapping('xmk_stow',  'Medikit: schovat',          'keyboard', 'BACK')
 
--- Akce přes RegisterKeyMapping (funguje i když jiný script vypíná klávesy; v nastavení FiveM jde přebindovat)
-local function doOpen()
-    if uiOpen or placing or busy then return end
-    if holding then return openUI('held') end
-    local b = nearestBox(); if b then openUI(b.id) end
-end
-local function doPlace()
-    if uiOpen or placing or busy then return end
-    if holding then return placeMode() end
-    local b = nearestBox(); if b then TriggerServerEvent('xmk:pickup', b.id) end
-end
-local function doStow()
-    if uiOpen or placing or busy or not holding then return end
-    TriggerServerEvent('xmk:stow')
-end
-RegisterCommand('xmk_open',  doOpen,  false)
-RegisterCommand('xmk_place', doPlace, false)
-RegisterCommand('xmk_stow',  doStow,  false)
-RegisterKeyMapping('xmk_open',  'Medikit: otevřít',               'keyboard', 'E')
-RegisterKeyMapping('xmk_place', 'Medikit: položit / zvednout',    'keyboard', 'G')
-RegisterKeyMapping('xmk_stow',  'Medikit: schovat do inventáře',  'keyboard', 'BACK')
-
--- Nápověda (jen zobrazení)
 CreateThread(function()
     while true do
-        if uiOpen or placing or busy then Wait(250)
-        elseif holding then Wait(0); helpText(Config.Lang.holdHelp)
-        elseif nearestBox() then Wait(0); helpText(Config.Lang.boxHelp)
-        else Wait(400) end
+        if holding and not placing and not busy then Wait(0); helpText(Config.Lang.holdHelp) else Wait(300) end
     end
 end)
 
--- ===== Použití itemů =====
+-- ===== Použití bandage / lifepack =====
 local function nearestOther()
     local me, best, bd = GetEntityCoords(PlayerPedId()), nil, Config.TreatOthersDistance
     for _, pid in ipairs(GetActivePlayers()) do
         if pid ~= PlayerId() then
-            local p = GetPlayerPed(pid); local d = #(me - GetEntityCoords(p))
+            local d = #(me - GetEntityCoords(GetPlayerPed(pid)))
             if d < bd then best, bd = pid, d end
         end
     end
@@ -131,13 +105,10 @@ local function nearestOther()
 end
 
 RegisterNetEvent('xmk:useItem', function(item)
-    if busy or uiOpen then return end
-    local pid = nearestOther()
-    local target
+    if busy then return end
+    local pid, target = nearestOther(), nil
     if pid then
-        local tp = GetPlayerPed(pid)
-        local sid = GetPlayerServerId(pid)
-        -- ošetři jiného jen když je zraněný/krvácí, jinak sebe
+        local tp, sid = GetPlayerPed(pid), GetPlayerServerId(pid)
         if GetEntityHealth(tp) < GetEntityMaxHealth(tp) or Player(sid).state.xmkBleed then target = sid end
     end
     TriggerServerEvent('xmk:requestUse', item, target)
@@ -165,7 +136,6 @@ RegisterNetEvent('xmk:startUse', function(item, other, ms)
     else TriggerServerEvent('xmk:finishUse') end
 end)
 
--- ===== Efekt =====
 RegisterNetEvent('xmk:effect', function(item, heal, stopBleed)
     local ped = PlayerPedId()
     SetEntityHealth(ped, math.min(GetEntityMaxHealth(ped), GetEntityHealth(ped) + heal))
@@ -178,12 +148,10 @@ end)
 -- ===== Krvácení =====
 CreateThread(function()
     if not Config.Bleed.enabled then return end
-    local last = GetEntityHealth(PlayerPedId())
-    local nextTick = 0
+    local last, nextTick = GetEntityHealth(PlayerPedId()), 0
     while true do
         Wait(250)
-        local ped = PlayerPedId()
-        local hp = GetEntityHealth(ped)
+        local ped = PlayerPedId(); local hp = GetEntityHealth(ped)
         if not IsEntityDead(ped) and not LocalPlayer.state.xemsDown and last - hp >= Config.Bleed.damageThreshold and not bleeding then
             bleeding = true; LocalPlayer.state:set('xmkBleed', true, true); notify(Config.Lang.bleedStart)
         end
@@ -202,5 +170,7 @@ CreateThread(function()
 end)
 
 AddEventHandler('onResourceStop', function(r)
-    if r == GetCurrentResourceName() then removeProp(); SetNuiFocus(false, false) end
+    if r ~= GetCurrentResourceName() then return end
+    removeProp()
+    for _, z in ipairs(zones) do exports.ox_target:removeZone(z) end
 end)
