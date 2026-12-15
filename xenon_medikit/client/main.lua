@@ -25,7 +25,7 @@ merge(Config, {
         onlyMedical = 'Do medikitu patří jen bandage a lifepack.',
     },
 })
-Config.VERSION = Config.VERSION or '2.2.1'
+Config.VERSION = Config.VERSION or '2.2.2'
 end
 
 local holding, prop, boxes, zones = false, nil, {}, {}

@@ -25,13 +25,14 @@ merge(Config, {
         onlyMedical = 'Do medikitu patří jen bandage a lifepack.',
     },
 })
-Config.VERSION = Config.VERSION or '2.2.1'
+Config.VERSION = Config.VERSION or '2.2.2'
 end
 
 local OX = exports.ox_inventory
 local I = Config.Items
 local held, boxes, pending, registered = {}, {}, {}, {}
 
+local function dbg(...) if Config.Debug then print('^3[xenon_medikit]^7', ...) end end
 local function isDowned(target)
     local st = Player(target).state
     for _, k in ipairs(Config.DownedStates) do if st[k] then return true end end
@@ -62,29 +63,37 @@ local function reviveTarget(target, health)
     TriggerClientEvent('xmk:nativeRevive', target, health)
 end
 
-local function dbg(...) if Config.Debug then print('^3[xenon_medikit]^7', ...) end end
 local function notify(src, m) TriggerClientEvent('ox_lib:notify', src, { description = m, type = 'inform' }) end
 local function newId() return ('%x%x'):format(os.time(), math.random(0x10000, 0xFFFFF)) end
 local function stashName(box) return 'xmk_' .. box end
 
--- Plnění výchozím obsahem: jednou pro každý medikit (i pro starší), vždy až po otevření stashe
+-- Plnění výchozím obsahem: jednou pro každý medikit, vždy až po otevření stashe; výsledek se ověřuje počtem itemů
 local filling = {}
+local function stashCount(box, item)
+    local ok, c = pcall(function() return OX:GetItemCount(stashName(box), item) end)
+    return ok and tonumber(c) or 0
+end
 local function fillOnce(box)
     if filling[box] or GetResourceKvpString('xmk:filled:' .. box) then return end
     filling[box] = true
     CreateThread(function()
-        for attempt = 1, 6 do
-            Wait(attempt == 1 and 1200 or 1000)
-            local all = true
+        local done = false
+        for attempt = 1, 10 do
+            Wait(attempt == 1 and 1500 or 1000)
+            done = true
             for item, n in pairs(Config.DefaultContents) do
-                if not GetResourceKvpString(('xmk:filled:%s:%s'):format(box, item)) then
-                    local ok, res, reason = pcall(function() return OX:AddItem(stashName(box), item, n) end)
-                    if ok and res then SetResourceKvp(('xmk:filled:%s:%s'):format(box, item), '1')
-                    else all = false; dbg('plnění', box, item, 'pokus', attempt, tostring(res), tostring(reason)) end
+                local have = stashCount(box, item)
+                if have < n then
+                    local ok, res, reason = pcall(function() return OX:AddItem(stashName(box), item, n - have) end)
+                    if stashCount(box, item) < n then
+                        done = false
+                        print(('^1[xenon_medikit] plnění medikitu %s: %s se nepodařilo přidat (pokus %d): ok=%s res=%s důvod=%s^7'):format(box, item, attempt, tostring(ok), tostring(res), tostring(reason)))
+                    end
                 end
             end
-            if all then SetResourceKvp('xmk:filled:' .. box, '1'); break end
+            if done then break end
         end
+        if done then SetResourceKvp('xmk:filled:' .. box, '1'); dbg('medikit naplněn', box) end
         filling[box] = nil
     end)
 end
