@@ -40,7 +40,7 @@ local function attachProp()
     AttachEntityToEntity(prop, ped, GetPedBoneIndex(ped, Config.Hand.bone), p.x, p.y, p.z, r.x, r.y, r.z, true, true, false, true, 1, true)
     SetModelAsNoLongerNeeded(h)
 end
-RegisterNetEvent('xmk:hold', function(state) holding = state; if state then attachProp() else removeProp() end end)
+RegisterNetEvent('xmk:hold', function(state) if Config.Debug then print('[xenon_medikit] hold =', state) end holding = state; if state then attachProp() else removeProp() end end)
 
 -- otevři ox_inventory stash
 RegisterNetEvent('xmk:openStash', function(name) exports.ox_inventory:openInventory('stash', name) end)

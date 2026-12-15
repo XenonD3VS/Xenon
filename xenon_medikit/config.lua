@@ -16,7 +16,12 @@ Config.MaxPlaceDistance = 3.0
 
 -- Bandage / Lifepack
 Config.Bandage  = { time = 6000,  heal = 20,  stopBleed = true }
-Config.Lifepack = { time = 14000, heal = 100, stopBleed = true }
+Config.Lifepack = {
+    time = 14000, heal = 100, stopBleed = true,
+    revive = true,        -- lifepack oživí zraněného hráče (vyžaduje xenon_ems)
+    reviveHealth = 150,   -- zdraví po oživení
+}
+Config.Debug = true       -- výpisy do serverové konzole a F8 (po odladění dej false)
 Config.TreatOthersDistance = 2.0
 
 -- Krvácení

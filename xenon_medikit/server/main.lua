@@ -2,6 +2,7 @@ local OX = exports.ox_inventory
 local I = Config.Items
 local held, boxes, pending, registered = {}, {}, {}, {}
 
+local function dbg(...) if Config.Debug then print('^3[xenon_medikit]^7', ...) end end
 local function notify(src, m) TriggerClientEvent('ox_lib:notify', src, { description = m, type = 'inform' }) end
 local function newId() return ('%x%x'):format(os.time(), math.random(0x10000, 0xFFFFF)) end
 local function stashName(box) return 'xmk_' .. box end
@@ -75,6 +76,7 @@ local function toggleHold(src, slot)
     end
     ensureStash(md.box)
     held[src] = md.box
+    dbg('medikit v ruce, box', md.box)
     TriggerClientEvent('xmk:hold', src, true)
 end
 
@@ -145,7 +147,13 @@ RegisterNetEvent('xmk:finishUse', function()
     local cfg = cfgOf(p.item)
     if GetGameTimer() - p.t < cfg.time * 0.9 then return end
     if not OX:RemoveItem(src, p.item, 1) then return end
-    TriggerClientEvent('xmk:effect', p.target, p.item, cfg.heal, cfg.stopBleed)
+    local revived = false
+    if p.item == I.lifepack and cfg.revive and Player(p.target).state.xemsDown then
+        TriggerClientEvent('xenon_ems:doRevive', p.target, cfg.reviveHealth)
+        revived = true
+    end
+    TriggerClientEvent('xmk:effect', p.target, p.item, revived and 0 or cfg.heal, cfg.stopBleed)
+    dbg('použit', p.item, 'na', p.target, revived and '(oživen)' or '')
 end)
 
 RegisterNetEvent('xmk:cancelUse', function() pending[source] = nil end)
@@ -153,11 +161,34 @@ AddEventHandler('playerDropped', function() pending[source] = nil; held[source] 
 
 -- ===== Exporty pro ox_inventory items.lua =====
 exports('medikit', function(event, item, inventory, slot)
-    if event == 'usingItem' then toggleHold(inventory.id, slot) return false end
+    dbg('export medikit:', event, inventory and inventory.id, slot)
+    if event == 'usingItem' then
+        local ok, err = pcall(toggleHold, inventory.id, slot)
+        if not ok then print('^1[xenon_medikit] chyba toggleHold: ' .. tostring(err) .. '^7') end
+        return false
+    end
 end)
 exports('bandage', function(event, item, inventory)
+    dbg('export bandage:', event)
     if event == 'usingItem' then TriggerClientEvent('xmk:useItem', inventory.id, I.bandage) return false end
 end)
 exports('lifepack', function(event, item, inventory)
+    dbg('export lifepack:', event)
     if event == 'usingItem' then TriggerClientEvent('xmk:useItem', inventory.id, I.lifepack) return false end
+end)
+
+-- ===== Kontrola při startu =====
+CreateThread(function()
+    Wait(3000)
+    for _, st in ipairs({ 'ox_inventory', 'ox_target', 'ox_lib' }) do
+        if GetResourceState(st) ~= 'started' then print('^1[xenon_medikit] CHYBA: resource ' .. st .. ' neběží (' .. GetResourceState(st) .. ')^7') end
+    end
+    for k, name in pairs(I) do
+        local ok, def = pcall(function() return OX:Items(name) end)
+        if not ok or not def then
+            print(('^1[xenon_medikit] CHYBA: item "%s" není v ox_inventory/data/items.lua (nebo se ox_inventory nerestartoval)^7'):format(name))
+        else
+            dbg(('item %s OK, server export: %s'):format(name, def.server and def.server.export or 'CHYBÍ (nastav server = { export = ... })'))
+        end
+    end
 end)
