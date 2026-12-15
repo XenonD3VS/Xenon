@@ -7,6 +7,11 @@ Config.Items = { medikit = 'medikit', bandage = 'bandage', lifepack = 'lifepack'
 Config.Slots = 10
 Config.MaxWeight = 5000           -- gramy
 
+-- Obsah nového medikitu (naplní se při prvním vzetí do ruky)
+Config.DefaultContents = { bandage = 10, lifepack = 1 }
+
+Config.ShowHelp = false           -- nápověda vlevo nahoře (false = skrytá)
+
 -- Prop a pozice v ruce
 Config.Prop = 'xm_prop_x17_bag_med_01a'
 Config.Hand = { bone = 57005, pos = vec3(0.38, 0.03, -0.04), rot = vec3(-10.0, 280.0, 90.0) }
@@ -43,7 +48,7 @@ Config.Keys = { confirm = 38, cancel = 177, rotate = 44 } -- E, BACKSPACE, Q
 
 Config.Lang = {
     holdHelp   = '~INPUT_PICKUP~ Otevřít medikit\n~INPUT_DETONATE~ Položit\n~INPUT_FRONTEND_RRIGHT~ Schovat',
-    placeHelp  = '~INPUT_PICKUP~ Položit zde   ~INPUT_FRONTEND_RRIGHT~ Zrušit\n~INPUT_COVER~ Otočit',
+    placeHelp  = '[E] Položit zde    [Q] Otočit    [Backspace] Zrušit',
     targetOpen = 'Otevřít medikit',
     targetPick = 'Zvednout medikit',
     noRoom     = 'Nemáš místo v inventáři.',

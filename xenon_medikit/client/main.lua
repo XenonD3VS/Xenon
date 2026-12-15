@@ -64,18 +64,21 @@ local function placeMode()
         local z = groundAt(c)
         SetEntityCoordsNoOffset(ghost, c.x, c.y, z, false, false, false)
         SetEntityHeading(ghost, heading)
-        helpText(Config.Lang.placeHelp)
+        SetTextFont(4); SetTextScale(0.4, 0.4); SetTextColour(255, 255, 255, 230); SetTextOutline(); SetTextCentre(true)
+        BeginTextCommandDisplayText('STRING'); AddTextComponentSubstringPlayerName(Config.Lang.placeHelp); EndTextCommandDisplayText(0.5, 0.93)
         if IsControlPressed(0, Config.Keys.rotate) or IsDisabledControlPressed(0, Config.Keys.rotate) then heading = heading + 1.5 end
         if IsControlJustPressed(0, Config.Keys.confirm) or IsDisabledControlJustPressed(0, Config.Keys.confirm) then result = { c.x, c.y, z, heading } break end
         if IsControlJustPressed(0, Config.Keys.cancel) or IsDisabledControlJustPressed(0, Config.Keys.cancel) then break end
     end
-    DeleteEntity(ghost); SetModelAsNoLongerNeeded(h); placing = false
+    DeleteEntity(ghost); SetModelAsNoLongerNeeded(h)
     if result then
         loadAnim('pickup_object')
         TaskPlayAnim(ped, 'pickup_object', 'pickup_low', 8.0, -8.0, 800, 0, 0, false, false, false)
         Wait(700)
         TriggerServerEvent('xmk:place', table.unpack(result))
+        Wait(800)   -- zámek, aby stisk E při potvrzení nic neotevřel
     end
+    placing = false
 end
 
 -- Ovládání přes RegisterKeyMapping (přebindovatelné v nastavení FiveM)
@@ -88,7 +91,7 @@ RegisterKeyMapping('xmk_stow',  'Medikit: schovat',          'keyboard', 'BACK')
 
 CreateThread(function()
     while true do
-        if holding and not placing and not busy then Wait(0); helpText(Config.Lang.holdHelp) else Wait(300) end
+        if Config.ShowHelp and holding and not placing and not busy then Wait(0); helpText(Config.Lang.holdHelp) else Wait(500) end
     end
 end)
 

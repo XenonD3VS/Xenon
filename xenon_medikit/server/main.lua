@@ -7,6 +7,18 @@ local function notify(src, m) TriggerClientEvent('ox_lib:notify', src, { descrip
 local function newId() return ('%x%x'):format(os.time(), math.random(0x10000, 0xFFFFF)) end
 local function stashName(box) return 'xmk_' .. box end
 
+local needFill = {}
+local function fillStash(box, only)
+    for item, n in pairs(only or Config.DefaultContents) do
+        local ok, res = pcall(function() return OX:AddItem(stashName(box), item, n) end)
+        if not ok or not res then
+            needFill[box] = needFill[box] or {}
+            needFill[box][item] = n
+            dbg('plnění stashe odloženo', box, item)
+        end
+    end
+end
+
 local function ensureStash(box)
     if registered[box] then return end
     OX:RegisterStash(stashName(box), 'Medikit', Config.Slots, Config.MaxWeight, false)
@@ -73,6 +85,7 @@ local function toggleHold(src, slot)
     if not md.box then
         md.box = newId(); md.description = 'Medikit ' .. md.box
         OX:SetMetadata(src, slot, md)
+        ensureStash(md.box); fillStash(md.box)
     end
     ensureStash(md.box)
     held[src] = md.box
@@ -102,6 +115,10 @@ RegisterNetEvent('xmk:open', function(ref)
     if not box then return notify(src, Config.Lang.notHeld) end
     ensureStash(box)
     TriggerClientEvent('xmk:openStash', src, stashName(box))
+    if needFill[box] then          -- inventář se vytvoří až při prvním otevření
+        local todo = needFill[box]; needFill[box] = nil
+        SetTimeout(1200, function() fillStash(box, todo) end)
+    end
 end)
 
 RegisterNetEvent('xmk:place', function(x, y, z, h)
