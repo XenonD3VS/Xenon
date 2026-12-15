@@ -5,7 +5,9 @@ lua54 'yes'
 name 'xenon_firefighter'
 author 'XenonD3VS'
 description 'Hasičský systém: čerpadlo, hadice, tlak, ventily, hydranty, pěna, hašení požárů'
-version '1.0.0'
+version '1.1.0'
+
+dependency 'es_extended'
 
 shared_script 'config.lua'
 client_script 'client/main.lua'

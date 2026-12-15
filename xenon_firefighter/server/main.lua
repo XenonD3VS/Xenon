@@ -1,3 +1,16 @@
+local ESX
+if Config.UseESX then ESX = exports['es_extended']:getSharedObject() end
+
+local function hasAccess(src)
+    if not Config.UseESX then return true end
+    local xPlayer = ESX.GetPlayerFromId(src)
+    if not xPlayer then return false end
+    local job = xPlayer.getJob()
+    if job.grade < Config.MinGrade then return false end
+    for _, j in ipairs(Config.Jobs) do if job.name == j then return true end end
+    return false
+end
+
 -- Stav čerpadla na serveru (klíč = netId vozidla)
 local trucks = {}
 
@@ -19,11 +32,12 @@ end
 
 RegisterNetEvent('xenon_ff:request', function(netId)
     local src = source
-    if not Config.HasAccess(src) then return TriggerClientEvent('xenon_ff:notify', src, Config.Lang.noAccess) end
+    if not hasAccess(src) then return TriggerClientEvent('xenon_ff:notify', src, Config.Lang.noAccess) end
     TriggerClientEvent('xenon_ff:sync', src, netId, getTruck(netId))
 end)
 
 RegisterNetEvent('xenon_ff:set', function(netId, key, value, sub)
+    if not hasAccess(source) then return end
     local t = getTruck(netId)
     if key == 'pump' then
         t.pump = value and true or false
@@ -43,6 +57,7 @@ end)
 
 -- Klient hlásí spotřebu (litry)
 RegisterNetEvent('xenon_ff:consume', function(netId, water, foam)
+    if not hasAccess(source) then return end
     local t = getTruck(netId)
     t.tank = math.max(0, t.tank - (tonumber(water) or 0))
     t.foam = math.max(0, t.foam - (tonumber(foam) or 0))
@@ -68,3 +83,9 @@ RegisterCommand('spawnfire', function(src)
     if src == 0 then return end
     TriggerClientEvent('xenon_ff:spawnFire', src)
 end, false)
+
+-- klient se ptá, zda je hasič (pro zobrazení nápovědy)
+RegisterNetEvent('xenon_ff:checkAccess', function()
+    local src = source
+    TriggerClientEvent('xenon_ff:access', src, hasAccess(src))
+end)

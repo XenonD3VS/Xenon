@@ -1,5 +1,5 @@
 # xenon_firefighter
-Standalone (bez frameworku) hasičský skript pro FiveM.
+Hasičský skript s ESX (job check; `Config.UseESX=false` = bez frameworku) pro FiveM.
 
 **Instalace:** složku dej do `resources/`, do `server.cfg` přidej `ensure xenon_firefighter`.
 Volitelně `add_ace group.admin xenon.firefighter.admin allow` pro `/spawnfire` (testovací požár).
@@ -11,3 +11,5 @@ Volitelně `add_ace group.admin xenon.firefighter.admin allow` pro `/spawnfire` 
 4. `G` u vozu = sbalení hadice (progress bar).
 
 Vše se nastavuje v `config.lua`. Mimo Lua syntax jsem skript v samotné hře netestoval.
+
+**ESX:** v `config.lua` nastav `Config.Jobs` (názvy jobů) a `Config.MinGrade`. Přístup se kontroluje na serveru i při změně jobu.

@@ -3,8 +3,10 @@ Config = {}
 -- Vozidla, která jsou hasičská (model name)
 Config.Trucks = { 'firetruk' }
 
--- Kdo smí hasit (nechej prázdné = všichni). Např. { 'fire', 'ambulance' } - zde napoj svůj framework v Config.HasAccess
-Config.HasAccess = function(source) return true end
+-- ESX napojení
+Config.UseESX = true                 -- false = bez frameworku, smí každý
+Config.Jobs = { 'fire', 'firefighter' } -- názvy jobů, které smí hasit (uprav podle svého ESX)
+Config.MinGrade = 0                  -- minimální grade
 
 Config.Tank = 4000        -- litrů vody v nádrži
 Config.Foam = 200         -- litrů pěny

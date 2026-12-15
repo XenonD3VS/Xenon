@@ -4,6 +4,7 @@ local panelOpen = false
 local hose = nil           -- { veh, netId, rope, length, size }
 local spraying = false
 local fx = nil
+local allowed = not Config.UseESX
 local consumed = { water = 0.0, foam = 0.0 }
 
 local truckHashes = {}
@@ -40,6 +41,14 @@ local function nearestHydrant(coords)
         local obj = GetClosestObjectOfType(coords.x, coords.y, coords.z, Config.HydrantDistance, GetHashKey(name), false, false, false)
         if obj ~= 0 then return obj end
     end
+end
+
+-- ===== ESX přístup =====
+RegisterNetEvent('xenon_ff:access', function(ok) allowed = ok end)
+if Config.UseESX then
+    CreateThread(function() Wait(2000) TriggerServerEvent('xenon_ff:checkAccess') end)
+    RegisterNetEvent('esx:playerLoaded', function() TriggerServerEvent('xenon_ff:checkAccess') end)
+    RegisterNetEvent('esx:setJob', function() Wait(500) TriggerServerEvent('xenon_ff:checkAccess') end)
 end
 
 -- ===== NUI =====
@@ -219,7 +228,7 @@ end)
 CreateThread(function()
     while true do
         local veh, dist = nearestTruck()
-        if veh and not panelOpen and not IsPedInAnyVehicle(PlayerPedId(), false) then
+        if veh and allowed and not panelOpen and not IsPedInAnyVehicle(PlayerPedId(), false) then
             Wait(0)
             helpText(Config.Lang.openPanel .. '\n' .. (hose and Config.Lang.packHose or Config.Lang.openHose) .. (hose and ('\n' .. Config.Lang.spray) or ''))
             if IsControlJustPressed(0, Config.Keys.panel) then openPanel(veh) end
