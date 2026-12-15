@@ -7,16 +7,26 @@ local function notify(src, m) TriggerClientEvent('ox_lib:notify', src, { descrip
 local function newId() return ('%x%x'):format(os.time(), math.random(0x10000, 0xFFFFF)) end
 local function stashName(box) return 'xmk_' .. box end
 
-local needFill = {}
-local function fillStash(box, only)
-    for item, n in pairs(only or Config.DefaultContents) do
-        local ok, res = pcall(function() return OX:AddItem(stashName(box), item, n) end)
-        if not ok or not res then
-            needFill[box] = needFill[box] or {}
-            needFill[box][item] = n
-            dbg('plnění stashe odloženo', box, item)
+-- Plnění výchozím obsahem: jednou pro každý medikit (i pro starší), vždy až po otevření stashe
+local filling = {}
+local function fillOnce(box)
+    if filling[box] or GetResourceKvpString('xmk:filled:' .. box) then return end
+    filling[box] = true
+    CreateThread(function()
+        for attempt = 1, 6 do
+            Wait(attempt == 1 and 1200 or 1000)
+            local all = true
+            for item, n in pairs(Config.DefaultContents) do
+                if not GetResourceKvpString(('xmk:filled:%s:%s'):format(box, item)) then
+                    local ok, res = pcall(function() return OX:AddItem(stashName(box), item, n) end)
+                    if ok and res then SetResourceKvp(('xmk:filled:%s:%s'):format(box, item), '1')
+                    else all = false; dbg('plnění', box, item, 'pokus', attempt, ok and res or 'chyba') end
+                end
+            end
+            if all then SetResourceKvp('xmk:filled:' .. box, '1'); break end
         end
-    end
+        filling[box] = nil
+    end)
 end
 
 local function ensureStash(box)
@@ -85,7 +95,6 @@ local function toggleHold(src, slot)
     if not md.box then
         md.box = newId(); md.description = 'Medikit ' .. md.box
         OX:SetMetadata(src, slot, md)
-        ensureStash(md.box); fillStash(md.box)
     end
     ensureStash(md.box)
     held[src] = md.box
@@ -115,10 +124,7 @@ RegisterNetEvent('xmk:open', function(ref)
     if not box then return notify(src, Config.Lang.notHeld) end
     ensureStash(box)
     TriggerClientEvent('xmk:openStash', src, stashName(box))
-    if needFill[box] then          -- inventář se vytvoří až při prvním otevření
-        local todo = needFill[box]; needFill[box] = nil
-        SetTimeout(1200, function() fillStash(box, todo) end)
-    end
+    fillOnce(box)
 end)
 
 RegisterNetEvent('xmk:place', function(x, y, z, h)
@@ -201,6 +207,7 @@ end)
 -- ===== Kontrola při startu =====
 CreateThread(function()
     Wait(3000)
+    print('^2[xenon_medikit] verze 2.1.0 spuštěna^7')
     for _, st in ipairs({ 'ox_inventory', 'ox_target', 'ox_lib' }) do
         if GetResourceState(st) ~= 'started' then print('^1[xenon_medikit] CHYBA: resource ' .. st .. ' neběží (' .. GetResourceState(st) .. ')^7') end
     end

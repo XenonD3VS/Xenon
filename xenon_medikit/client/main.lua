@@ -7,6 +7,7 @@ local function helpText(m) BeginTextCommandDisplayHelp('STRING'); AddTextCompone
 local function loadAnim(d) RequestAnimDict(d); while not HasAnimDictLoaded(d) do Wait(0) end end
 local function loadModel(m) local h = joaat(m); RequestModel(h); while not HasModelLoaded(h) do Wait(0) end return h end
 
+print('[xenon_medikit] klient v2.1.0')
 CreateThread(function()
     while not NetworkIsPlayerActive(PlayerId()) do Wait(500) end
     Wait(3000); TriggerServerEvent('xmk:ready')
@@ -64,8 +65,10 @@ local function placeMode()
         local z = groundAt(c)
         SetEntityCoordsNoOffset(ghost, c.x, c.y, z, false, false, false)
         SetEntityHeading(ghost, heading)
-        SetTextFont(4); SetTextScale(0.4, 0.4); SetTextColour(255, 255, 255, 230); SetTextOutline(); SetTextCentre(true)
-        BeginTextCommandDisplayText('STRING'); AddTextComponentSubstringPlayerName(Config.Lang.placeHelp); EndTextCommandDisplayText(0.5, 0.93)
+        if Config.ShowHelp then
+            SetTextFont(4); SetTextScale(0.4, 0.4); SetTextColour(255, 255, 255, 230); SetTextOutline(); SetTextCentre(true)
+            BeginTextCommandDisplayText('STRING'); AddTextComponentSubstringPlayerName(Config.Lang.placeHelp); EndTextCommandDisplayText(0.5, 0.93)
+        end
         if IsControlPressed(0, Config.Keys.rotate) or IsDisabledControlPressed(0, Config.Keys.rotate) then heading = heading + 1.5 end
         if IsControlJustPressed(0, Config.Keys.confirm) or IsDisabledControlJustPressed(0, Config.Keys.confirm) then result = { c.x, c.y, z, heading } break end
         if IsControlJustPressed(0, Config.Keys.cancel) or IsDisabledControlJustPressed(0, Config.Keys.cancel) then break end

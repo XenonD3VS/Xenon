@@ -5,7 +5,7 @@ lua54 'yes'
 name 'xenon_medikit'
 author 'XenonD3VS'
 description 'Medikit (ox_inventory stash + ox_target): bandage, lifepack, krvácení'
-version '2.0.0'
+version '2.1.0'
 
 dependencies { 'ox_inventory', 'ox_target', 'ox_lib' }
 
