@@ -13,6 +13,20 @@ CreateThread(function()
     Wait(3000); TriggerServerEvent('xmk:ready')
 end)
 
+-- Sbírání medikitu s animací
+local function pickupBox(b)
+    if busy or placing then return end
+    busy = true
+    local ped = PlayerPedId()
+    TaskTurnPedToFaceCoord(ped, b.x, b.y, b.z, 500); Wait(450)
+    loadAnim('pickup_object')
+    TaskPlayAnim(ped, 'pickup_object', 'pickup_low', 8.0, -8.0, 900, 0, 0, false, false, false)
+    Wait(900)
+    ClearPedTasks(ped)
+    TriggerServerEvent('xmk:pickup', b.id)
+    busy = false
+end
+
 -- ===== ox_target zóny na položených medikitech =====
 RegisterNetEvent('xmk:boxes', function(list)
     for _, z in ipairs(zones) do exports.ox_target:removeZone(z) end
@@ -24,7 +38,7 @@ RegisterNetEvent('xmk:boxes', function(list)
                 { name = 'xmk_open_' .. b.id, icon = 'fa-solid fa-suitcase-medical', label = Config.Lang.targetOpen,
                   distance = Config.InteractDistance, onSelect = function() TriggerServerEvent('xmk:open', b.id) end },
                 { name = 'xmk_pick_' .. b.id, icon = 'fa-solid fa-hand', label = Config.Lang.targetPick,
-                  distance = Config.InteractDistance, onSelect = function() TriggerServerEvent('xmk:pickup', b.id) end },
+                  distance = Config.InteractDistance, onSelect = function() pickupBox(b) end },
             },
         })
     end
