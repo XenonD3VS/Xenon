@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="utf-8">
+    <title>CCTV</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== TABLET ===== -->
+<div id="tablet" class="hidden">
+    <div class="tb-head">
+        <div class="tb-title"><span class="dot"></span><b id="tbTitle">CCTV</b></div>
+        <div class="tb-actions">
+            <button id="btnRefresh" class="btn small"></button>
+            <button id="btnClose" class="btn small danger"></button>
+        </div>
+    </div>
+    <div class="tb-body">
+        <aside id="sideTabs"></aside>
+        <main>
+            <div class="toolbar">
+                <input id="search" type="text" autocomplete="off">
+                <select id="filterCategory"></select>
+                <select id="filterStatus"></select>
+                <div id="sectionInfo" class="info"></div>
+                <button id="btnMembers" class="btn small hidden"></button>
+            </div>
+            <div class="content">
+                <div id="camList" class="cam-list"></div>
+                <div id="camDetail" class="cam-detail"></div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- ===== Modály ===== -->
+<div id="modal" class="hidden">
+    <div class="modal-box">
+        <h3 id="modalTitle"></h3>
+        <div id="modalBody"></div>
+        <div class="modal-actions">
+            <button id="modalCancel" class="btn"></button>
+            <button id="modalOk" class="btn primary"></button>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<!-- ===== CCTV HUD (při sledování kamery) ===== -->
+<div id="camhud" class="hidden">
+    <div id="vignette"></div>
+    <div id="scanlines"></div>
+    <canvas id="noise"></canvas>
+    <div id="blackout" class="hidden"><span id="blackoutText"></span></div>
+    <div class="hud-top">
+        <div class="rec"><span class="rec-dot"></span> REC</div>
+        <div class="hud-name"><b id="hudName"></b><span id="hudCat"></span></div>
+        <div class="hud-clock" id="hudClock"></div>
+    </div>
+    <div class="hud-info">
+        <div>CAM <b id="hudId"></b> · <span id="hudType"></span></div>
+        <div id="hudLoc"></div>
+        <div id="hudStatus" class="status"></div>
+        <div id="hudTele"></div>
+    </div>
+    <div class="hud-controls" id="hudControls"></div>
+</div>
+
+<!-- ===== HUD instalace kamery ===== -->
+<div id="placehud" class="hidden">
+    <div class="ph-box">
+        <h4 id="phTitle"></h4>
+        <div class="ph-row"><span id="phPosL"></span><b id="phPos"></b></div>
+        <div class="ph-row"><span id="phRotL"></span><b id="phRot"></b></div>
+        <div class="ph-row"><span id="phAxisL"></span><b id="phAxis"></b></div>
+        <div class="ph-row"><span id="phLockL"></span><b id="phLock"></b></div>
+        <div id="phValid" class="ph-valid"></div>
+        <ul id="phControls"></ul>
+    </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
