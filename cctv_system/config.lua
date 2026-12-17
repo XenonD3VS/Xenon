@@ -140,6 +140,8 @@ Config.View = {
 ---------------------------------------------------------------------
 Config.Business = {
     defaultCameraLimit = 8,
+    -- Hráč si může business vytvořit sám v tabletu (nemusíš nic registrovat ručně)
+    selfCreate = { enabled = true, maxPerPlayer = 1 },
     enforceZone = false,        -- pokud má business definovanou zónu, kamery lze instalovat jen v ní
     remoteView = true,          -- false = pohled jen do viewRadius od kamery
     viewRadius = 250.0,

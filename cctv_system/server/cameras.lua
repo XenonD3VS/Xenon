@@ -690,6 +690,35 @@ function Cameras.PlayerDropped(src)
 end
 
 ---------------------------------------------------------------------
+-- Vytvoření businessu přímo z tabletu
+---------------------------------------------------------------------
+function Cameras.CanCreateBusiness(ctx)
+    local sc = Config.Business.selfCreate
+    if not (sc and sc.enabled) or not ctx.identifier then return false end
+    local n = 0
+    for _ in pairs(Perms.ownerIndex[ctx.identifier] or {}) do n = n + 1 end
+    return n < (sc.maxPerPlayer or 1)
+end
+
+function Cameras.CreateBusiness(src, name)
+    if not Cameras.RateOk(src, 'createBusiness', 3000) then return false, 'rate_limited' end
+    if Cameras.Inv.Count(src, Config.Items.tablet) < 1 then return false, 'no_tablet' end
+    local ctx = Perms.Context(src)
+    if not Cameras.CanCreateBusiness(ctx) then
+        Cameras.Deny(src, 'create_business')
+        return false, 'business_limit'
+    end
+    name = U.SanitizeName(name, 2, 64)
+    if not name then return false, 'invalid_name' end
+    local id
+    repeat id = ('biz_%x%04d'):format(os.time(), math.random(0, 9999)) until not Perms.businesses[id]
+    local ok, err = Perms.RegisterBusiness(id, name, ctx.identifier, nil, nil)
+    if not ok then return false, err or 'invalid' end
+    Log.Event('business', src, nil, { business = id, action = 'create', owner = ctx.identifier })
+    return true, id
+end
+
+---------------------------------------------------------------------
 -- Tablet (jeden pro všechny systémy)
 ---------------------------------------------------------------------
 local function publicCam(ctx, cam, extra)
@@ -708,7 +737,7 @@ end
 
 function Cameras.TabletPayload(src)
     local ctx = Perms.Context(src)
-    local payload = { business = {}, police = nil }
+    local payload = { business = {}, police = nil, canCreateBusiness = Cameras.CanCreateBusiness(ctx) }
 
     local ids = {}
     for id in pairs(ctx.business) do ids[#ids + 1] = id end

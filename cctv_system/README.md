@@ -47,7 +47,7 @@ Oprava kamer je ve výchozím stavu bez itemu; chceš-li item (např. `electroni
 
 ## Jak to funguje
 ### Business
-1. Admin/jiný script zaregistruje business (`/cctv_business_create` nebo export `RegisterBusiness`).
+1. **Hráč s tabletem si business vytvoří sám v tabletu** (tlačítko „+ Vytvořit business“, limit `Config.Business.selfCreate.maxPerPlayer`, vypnutelné). Admin/jiný script může business stále zaregistrovat přes `/cctv_business_create` nebo export `RegisterBusiness`.
 2. Majitel (nebo člen s právem `install`) použije item `xenon_cctv_business` → vybere business a model → umístí kameru.
 3. Instalace: náhled objektu s průhledností, gizmo kruhy pro rotaci všech os, výška, přesný režim, potvrzení/zrušení. Server vše znovu ověří (item, oprávnění, limit, vzdálenost, zakázané zóny, odstup).
 4. Zaměstnanci mají práva `view, install, rename, remove, repair, category, manage_perms` – spravuje je majitel (nebo člen s `manage_perms`) v tabletu, tlačítko **Zaměstnanci**.

@@ -52,7 +52,7 @@ function Tablet.Open(focusId)
     if Client.tabletOpen or Client.viewing or Client.placing then return end
     local payload, err = Tablet.Fetch(focusId)
     if not payload then return Client.Notify(err or U.L('error_generic'), 'error') end
-    if #payload.business == 0 and not payload.police then return Client.Notify(U.L('tablet_no_access'), 'error') end
+    if #payload.business == 0 and not payload.police and not payload.canCreateBusiness then return Client.Notify(U.L('tablet_no_access'), 'error') end
 
     Client.tabletOpen = true
     attachTablet()
@@ -149,6 +149,11 @@ RegisterNUICallback('repair', function(d, cb)
     cb({ ok = true })
     Tablet.Close()
     Tablet.Repair(tonumber(d.id))
+end)
+
+RegisterNUICallback('createBusiness', function(d, cb)
+    local ok, err = lib.callback.await('cctv_system:createBusiness', false, d.name)
+    reply(cb, ok, err); if ok then refresh() end
 end)
 
 RegisterNUICallback('members', function(d, cb)

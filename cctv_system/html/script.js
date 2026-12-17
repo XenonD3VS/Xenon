@@ -72,8 +72,16 @@ function camsOf(sec) {
     return sec.data.cameras || [];
 }
 
+function createBusinessDialog() {
+    const inp = el('input'); inp.maxLength = 40;
+    openModal(t('create_business', 'Vytvořit business'), labelled(t('business_name', 'Název businessu'), inp), async () => {
+        if (res(await post('createBusiness', { name: inp.value }), t('business_created', 'Business byl vytvořen'))) closeModal();
+    });
+}
+
 function renderTabs() {
     const box = $('sideTabs'); box.textContent = '';
+    if (DATA && DATA.canCreateBusiness) box.appendChild(actionBtn('+ ' + t('create_business', 'Vytvořit business'), 'primary', createBusinessDialog));
     const cur = currentSection();
     let lastSub = null;
     sections().forEach((s) => {
@@ -113,6 +121,7 @@ function renderList(sec) {
     const cams = camsOf(sec).filter((c) =>
         (!q || (c.name || '').toLowerCase().includes(q) || (c.location || '').toLowerCase().includes(q) || String(c.id) === q) &&
         (!fc || c.category === fc) && (!fs || c.status === fs));
+    if (!sec) { box.appendChild(el('div', 'empty', t('no_business_hint', 'Zatím nemáš žádný business.'))); return; }
     if (!cams.length) { box.appendChild(el('div', 'empty', t('no_cameras', 'Žádné kamery'))); return; }
     const groups = {};
     cams.forEach((c) => { const k = c.category || ''; (groups[k] = groups[k] || []).push(c); });

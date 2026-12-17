@@ -117,6 +117,12 @@ lib.callback.register('cctv_system:getTablet', function(src, focusId)
     return Cameras.TabletPayload(src)
 end)
 
+lib.callback.register('cctv_system:createBusiness', function(src, name)
+    local ok, res = Cameras.CreateBusiness(src, name)
+    if ok then return true, res end
+    return false, errMsg(res)
+end)
+
 lib.callback.register('cctv_system:view', function(src, id)
     local ok, res = Cameras.View(src, id)
     if ok then return true, res end
